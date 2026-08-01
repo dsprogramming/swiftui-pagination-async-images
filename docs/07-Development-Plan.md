@@ -8,11 +8,10 @@ Checkboxes are ticked as work proceeds — this file is the single source of tru
 
 ## Starting a new session
 
+Start Codex from the repository root. `AGENTS.md` defines the documentation routing and the one-step implementation workflow.
+
 ```text
-Project: /Users/developer/Documents/Projects/SwiftUI/PaginationAndAsyncImages
-Read docs/README.md and docs/07-Development-Plan.md.
-Find the first unticked step and do only that one.
-Update the checkboxes when it is finished.
+Implement the next development-plan step.
 ```
 
 Working rules:
@@ -22,7 +21,7 @@ Working rules:
 3. The test tables in [06-Testing.md](06-Testing.md) are already written. For steps with a pure, testable core — 1, 2, 8, and the cursor parsing in 3 — write the tests first.
 4. Every step ends with a build carrying zero warnings under Swift 6 strict concurrency.
 5. If a step needs a decision the documentation does not cover, that decision is recorded as a new ADR in [03-Architecture.md](03-Architecture.md) before it is implemented — not left in the chat.
-6. English only, everywhere ([CLAUDE.md](../CLAUDE.md#working-language)).
+6. English only, everywhere ([AGENTS.md](../AGENTS.md#working-language)).
 
 ## The quality bar
 

@@ -19,7 +19,7 @@ Start from the [development plan](07-Development-Plan.md); it contains the promp
 ## Working language
 
 **English only** — documentation, code, comments, commit messages, test names, and replies.
-See [CLAUDE.md](../CLAUDE.md#working-language).
+See [AGENTS.md](../AGENTS.md#working-language).
 
 ## Quality bar
 

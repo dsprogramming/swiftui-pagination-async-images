@@ -1,6 +1,6 @@
 # Pagination & Async Images
 
-The project was generated from the specification `PaginationAndAsyncImages.md`.
+The project was generated from the historical specification [`docs/spec.md`](docs/spec.md).
 
 | Setting | Value |
 | --- | --- |
@@ -8,6 +8,12 @@ The project was generated from the specification `PaginationAndAsyncImages.md`.
 | UI framework | swiftui |
 | Minimum iOS | 18.0 |
 | Swift | 6.0 |
+
+## Codex development
+
+Repository instructions live in [`AGENTS.md`](AGENTS.md).
+The implementation sequence and persistent progress live in [`docs/07-Development-Plan.md`](docs/07-Development-Plan.md).
+To continue the project in a new Codex session, use the command **“Implement the next development-plan step.”**
 
 ## How to run
 
@@ -18,13 +24,13 @@ open PaginationAndAsyncImages.xcodeproj
 Or build from the terminal:
 
 ```bash
-xcodebuild -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone 17' build
+xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'generic/platform=iOS Simulator' build
 ```
 
 ## Tests
 
 ```bash
-xcodebuild -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone 17' test
+xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
 ## Adding files

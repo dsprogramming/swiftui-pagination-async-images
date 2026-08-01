@@ -1,0 +1,82 @@
+# Pagination & Async Images
+
+An iOS app built with SwiftUI, with a minimum deployment target of iOS 18.0 and Swift 6.0.
+The skeleton was generated from `docs/spec.md`.
+
+## Working language
+
+**English only.**
+This applies to documentation, code, code comments and docstrings, commit messages, test names and test descriptions, and replies in chat.
+
+The skeleton was originally generated in Ukrainian; it has been translated.
+Nothing new is written in any other language. If non-English text is found anywhere in the repository, translating it is part of the current step, not a separate task.
+
+## Documentation routing
+
+All project documentation lives in `docs/`.
+
+1. Start with `docs/README.md`; it is the documentation index and summarizes the current state.
+2. For implementation work, open `docs/07-Development-Plan.md`; it is the single source of truth for progress between sessions.
+3. Read the documents linked by the selected development step before implementing it. In particular:
+   - `docs/01-Specification.md` defines the quality bar and behavior rules.
+   - `docs/02-API-Contract.md` defines the remote-service boundary.
+   - `docs/03-Architecture.md` defines layers, dependencies, concurrency, engineering standards, and ADRs.
+   - `docs/04-Pagination.md`, `docs/05-Image-Loading.md`, and `docs/06-Testing.md` define the detailed behavior and required test cases.
+4. Treat `docs/spec.md` as historical input only; it is not maintained and is superseded where the maintained documentation says otherwise.
+
+If a decision is needed that the documentation does not cover, stop and ask the user, offering concrete options. Do not invent architecture silently. After the user decides, record the decision as an ADR in `docs/03-Architecture.md` before implementing it.
+
+## Command workflow: Implement the next development-plan step
+
+When the user gives the command **“Implement the next development-plan step.”**, follow this workflow exactly:
+
+1. Read this file, `docs/README.md`, and `docs/07-Development-Plan.md`, then read every maintained document routed by the next step.
+2. In `docs/07-Development-Plan.md`, find the lowest-numbered `## Step N` section that still has unchecked implementation items. Do not mistake the reusable Definition of Done checklist for a development step.
+3. Implement only that one development step. Do not begin or partially implement any later step, even when it appears trivial.
+4. Keep the step's production code, tests, fixtures, and required documentation changes in the same step. Follow every test-first instruction in the plan and testing documentation.
+5. Apply the complete Definition of Done in `docs/07-Development-Plan.md`, including architecture, technical-debt, localization, documentation, warning, and code-quality requirements.
+6. Run the canonical build and test commands below. If either fails, keep the step unchecked and continue working only within that step until verification succeeds or a genuine blocker requires user input.
+7. Only after the build and tests succeed, update the selected step's checkboxes and any related maintained documentation required by that step. Do not change checkboxes for later steps.
+8. Prepare the Git handoff defined below, using a `step-NN:` commit message that explains why rather than restating the diff. Do not stage or commit unless the user explicitly asks.
+9. Stop after that single step and report what changed, the verification results, the documentation/checkbox updates, and the Git handoff.
+
+This workflow does not run for repository maintenance, documentation-only administration, configuration work, or migration work unless the user explicitly asks to implement a development-plan step. Such work must not advance or check off a product-development step.
+
+## Git handoff
+
+- Never create a Git commit unless the user explicitly asks you to commit.
+- After every task that changes repository files, include exact copy-paste-ready Git commands in the final response.
+- Include an exact `git add -- ...` command that lists only the files changed by the current task, including deleted and newly created files.
+- Do not use `git add .` or `git add -A` when unrelated working-tree changes may exist.
+- Include an exact `git commit -m "..."` command with a suitable commit message.
+- For development-plan steps, follow the documented `step-NN:` commit-message policy.
+- For migration or repository-maintenance work, use an appropriate Conventional Commit prefix such as `chore:`, `docs:`, `test:`, `refactor:`, or `fix:`.
+- Do not execute the add or commit commands unless the user explicitly requests it.
+- If the task produced no repository changes, explicitly state that no commit is required.
+
+## Canonical commands
+
+Build:
+
+```bash
+xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'generic/platform=iOS Simulator' build
+```
+
+Tests:
+
+```bash
+xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone 17' test
+```
+
+Do not report a development step as ready until both commands pass and the complete Definition of Done is satisfied.
+
+## Project working rules
+
+- The app and test targets use file-system synchronized groups. Add new source files directly under `PaginationAndAsyncImages/`, `PaginationAndAsyncImagesTests/`, or `PaginationAndAsyncImagesUITests/` as appropriate. Do not edit `project.pbxproj` merely to add synchronized files.
+- There is no `Info.plist` source file; Xcode generates it. Add new keys as `INFOPLIST_KEY_*` entries in the target's build settings.
+- Unit tests use Swift Testing (`import Testing`, `@Test`, `#expect`). UI tests use XCTest.
+- Tests never use the real API. Use the fake service and stubbed `URLProtocol` seams defined in `docs/06-Testing.md`.
+- Respect the dependency rules in `docs/03-Architecture.md` literally. With one target, review and tests are the enforcement mechanism.
+- Keep one primary type per file, with the file name matching the type name.
+- Every user-facing string belongs in `Localizable.xcstrings`, never as a displayed literal in Swift source.
+- Do not add third-party networking or image libraries, and do not replace the custom image-loading exercise with a system component that hides it.
