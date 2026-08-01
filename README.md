@@ -1,33 +1,37 @@
 # Pagination & Async Images
 
-Проект згенеровано зі специфікації `PaginationAndAsyncImages.md`.
+The project was generated from the specification `PaginationAndAsyncImages.md`.
 
-| Параметр | Значення |
+| Setting | Value |
 | --- | --- |
 | Bundle ID | `com.dsprogramming.paginationandasyncimages` |
-| UI-фреймворк | swiftui |
-| Мінімальна iOS | 18.0 |
+| UI framework | swiftui |
+| Minimum iOS | 18.0 |
 | Swift | 6.0 |
 
-## Як запустити
+## How to run
 
 ```bash
 open PaginationAndAsyncImages.xcodeproj
 ```
 
-Або зі збірки в терміналі:
+Or build from the terminal:
 
 ```bash
 xcodebuild -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-## Тести
+## Tests
 
 ```bash
 xcodebuild -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-## Додавання файлів
+## Adding files
 
-Таргети підключені як file-system synchronized groups (Xcode 16+).
-Достатньо покласти новий `.swift` у теку `PaginationAndAsyncImages/` — Xcode підхопить його сам, редагувати `.xcodeproj` не треба.
+The targets are wired up as file-system synchronized groups (Xcode 16+).
+It is enough to drop a new `.swift` file into the `PaginationAndAsyncImages/` folder — Xcode picks it up on its own, and `.xcodeproj` does not need editing.
+
+## Documentation
+
+Project documentation lives in [`docs/`](docs/README.md).

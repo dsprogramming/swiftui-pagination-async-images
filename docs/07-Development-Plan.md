@@ -1,0 +1,408 @@
+# Development plan
+
+A working document.
+Steps run in order, each ending with a green build and green tests.
+Checkboxes are ticked as work proceeds — this file is the single source of truth about progress between sessions.
+
+---
+
+## Starting a new session
+
+```text
+Project: /Users/developer/Documents/Projects/SwiftUI/PaginationAndAsyncImages
+Read docs/README.md and docs/07-Development-Plan.md.
+Find the first unticked step and do only that one.
+Update the checkboxes when it is finished.
+```
+
+Working rules:
+
+1. **One step at a time.** Do not run ahead, even when the next step looks trivial.
+2. **Tests belong to the same step as the code.** A step with no green tests is not finished.
+3. The test tables in [06-Testing.md](06-Testing.md) are already written. For steps with a pure, testable core — 1, 2, 8, and the cursor parsing in 3 — write the tests first.
+4. Every step ends with a build carrying zero warnings under Swift 6 strict concurrency.
+5. If a step needs a decision the documentation does not cover, that decision is recorded as a new ADR in [03-Architecture.md](03-Architecture.md) before it is implemented — not left in the chat.
+6. English only, everywhere ([CLAUDE.md](../CLAUDE.md#working-language)).
+
+## The quality bar
+
+Applies at every step without exception: **code at the level of a Senior iOS Engineer in production on a large product with a large team.**
+Statement and consequences: [01-Specification, section 1.1](01-Specification.md#11-code-quality-bar--the-base-requirement).
+Concrete standards: [03-Architecture, section 8](03-Architecture.md#8-engineering-quality-standards).
+
+"It's only a learning project" is not grounds to simplify an implementation.
+It is grounds to cut feature scope — and then the cut is written into [section 6 of the specification](01-Specification.md#6-out-of-scope-for-v1).
+
+## Definition of Done
+
+A step is finished only when **every** item holds.
+This is not ceremony: each line corresponds to one class of problem that otherwise accumulates unnoticed.
+
+- [ ] The step's functionality is complete — no stubs, no commented-out code.
+- [ ] The step's tests are written and green, and each new rule has a test that fails when the rule is removed.
+- [ ] The build carries zero warnings under Swift 6 strict concurrency.
+- [ ] No `print`, `TODO`, `FIXME`, force unwrap, force try, force cast.
+- [ ] Every user-facing string is in the String Catalog, not in code.
+- [ ] Docstrings wherever the contract is not obvious from the signature — invariants, isolation, ordering that matters.
+- [ ] Any new architectural decision is recorded as an ADR **before** it is implemented.
+- [ ] Any deliberate simplification is entered in the [technical debt registry](#technical-debt-registry).
+- [ ] One commit prefixed `step-NN:`, whose message explains **why**, not what.
+
+## Global conventions
+
+**Files.** One primary type per file; file name equals type name. Extensions live with their own type until they outgrow it.
+
+**Access control.** No `public` anywhere — there is one target ([ADR-13](03-Architecture.md#adr-13--one-target-folders-as-layers)). `private` where it protects something. Otherwise the default `internal`.
+
+**Isolation.** Declared per type with a reason, never inherited by accident ([03-Architecture, section 5](03-Architecture.md#5-concurrency-contract)).
+
+**Tests.** Swift Testing. Suite named after the type under test: `@Suite("ImageLoader")`. Test names are sentences stating the rule: `@Test("one of two observers cancelling does not stop the download")`. Doubles live in `PaginationAndAsyncImagesTests/TestSupport/`, never in the app target.
+
+**Errors.** Typed throws wherever the error set is finite and known. `CancellationError` is never one of them ([02-API-Contract, section 8](02-API-Contract.md#8-apierror)).
+
+---
+
+## Step 0 — Project preparation
+
+**Goal:** a clean project with the right build settings and the folder structure in place.
+
+**Files:** build settings; `PaginationAndAsyncImages/` folder tree; delete `ContentView.swift`.
+
+- [ ] Delete `ContentView.swift`; leave `WindowGroup { Text("…") }` in the app entry point.
+- [ ] Build settings at **project** level, target overrides removed: `IPHONEOS_DEPLOYMENT_TARGET = 18.0`, `SWIFT_VERSION = 6.0`, `SWIFT_STRICT_CONCURRENCY = complete`.
+- [ ] `SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated` — see [ADR-10](03-Architecture.md#adr-10--default-actor-isolation-is-nonisolated). The template sets `MainActor`, which would silently defeat the whole exercise.
+- [ ] Create the folder tree from [03-Architecture, section 2](03-Architecture.md#2-layers-and-folder-structure); synchronized groups pick it up automatically.
+- [ ] Mirror the structure in `PaginationAndAsyncImagesTests/`, plus a `TestSupport/` folder.
+- [ ] `EXCLUDED_SOURCE_FILE_NAMES = .gitkeep` — synchronized groups otherwise copy empty-folder placeholders into the bundle as resources.
+- [ ] Create `Localizable.xcstrings`, even while empty.
+- [ ] `BuildConfigurationTests`: read `MinimumOSVersion` out of the built bundle and assert `18.0`. [ADR-01](03-Architecture.md#adr-01--minimum-ios-180) has no representation in code, so it regresses invisibly on Xcode updates.
+- [ ] Replace the template UI test with a launch smoke test — an empty UI target does not link, so a file is needed there now.
+
+**Decision to confirm before doing it:** whether to adopt SwiftLint.
+[ADR-03](03-Architecture.md#adr-03--no-asyncimage-no-third-party-libraries) bans third-party *libraries*; a developer tool that ships no code into the bundle is a different thing, and the [quality bar](#the-quality-bar) argues for it.
+If adopted: config at the repo root, a build phase, and `force_unwrapping` / `force_try` / `force_cast` / `todo` as **errors**.
+If not: those bans are enforced by review, and that goes in the debt registry.
+
+**Criterion:** the project builds and launches to an empty screen; zero warnings.
+
+---
+
+## Step 1 — Models, DTOs and decoding
+
+**Goal:** the app's four types, and a decoding boundary pinned to a real payload.
+
+**Files:** `Characters/Model/` — `Character.swift`, `Place.swift`, `Status.swift`, `Page.swift`. `Characters/Service/CharacterDTO.swift`, `CharacterPageDTO.swift`. `Tests/Fixtures/character-page-1.json`.
+
+- [ ] **Capture a real response** from `GET /character?page=1` and check it in as a fixture. Verify every claim in [02-API-Contract, section 2](02-API-Contract.md#2-response-envelope) against it and correct the document if it is wrong.
+- [ ] Also capture the `404` body for an out-of-range page.
+- [ ] `Character`, `Place`, `Status`, `Page<T>` — all `Sendable`, `Foundation` only.
+- [ ] `Status`: case-insensitive, `.unknown` fallback, does not throw. Docstring saying why, so nobody "fixes" it into a strict decoder.
+- [ ] DTOs, `private` to their file where the language allows.
+- [ ] Cursor parsing: `info.next` → `Int?`, as its own tested function. An unparseable link is a **decoding error**, not a `nil` cursor.
+- [ ] Mapping DTO → model in one place.
+- [ ] Tests: the decoding and mapping rows of [06-Testing, section 5](06-Testing.md#5-api-layer-test-cases).
+
+**Discharges:** [BR-4](01-Specification.md#4-behaviour-rules) (the cursor).
+
+**Criterion:** the fixture decodes into 20 `Character`s with `nextPage == 2`.
+
+**Common mistake:** making `Place.url` a `URL`. The API returns `""` for an unknown origin, and a perfectly normal record then fails to decode — [02-API-Contract, section 4](02-API-Contract.md#4-dtos-and-models).
+
+---
+
+## Step 2 — Networking: `Endpoint`, `APIClient`, `APIError`
+
+**Goal:** the URLSession layer, with the pipeline order that matters.
+
+**Files:** `Networking/Endpoint.swift`, `APIClient.swift`, `APIError.swift`.
+
+- [ ] `Endpoint`: path plus query items, URL built by `URLComponents`. No string concatenation, no interpolation into a path.
+- [ ] `APIError` with its three cases. `CancellationError` is **not** among them.
+- [ ] `APIClient.send`, in the order given in [02-API-Contract, section 9](02-API-Contract.md#9-request-pipeline).
+- [ ] `Task.checkCancellation()` between the download and the decode, with a docstring saying why it sits exactly there.
+- [ ] `nonisolated` and `Sendable`; decoding does not run on the main actor.
+
+**Criterion:** a `404` produces `.unacceptableStatus(404)`; a cancel before the decode produces `CancellationError`.
+
+**Common mistake:** adding `case cancelled` to `APIError` because it makes a `catch` tidier. It makes every pull-to-refresh flash an error row.
+
+---
+
+## Step 3 — `CharacterService` and the `URLProtocol` stub
+
+**Goal:** the seam the rest of the project is tested through.
+
+**Files:** `Characters/Service/CharacterService.swift`, `RemoteCharacterService.swift`. `TestSupport/StubURLProtocol.swift`.
+
+- [ ] The one-method protocol, `Sendable`, typed throws.
+- [ ] `RemoteCharacterService` composing `APIClient` and the mapping from step 1.
+- [ ] `StubURLProtocol` with all three capabilities from [06-Testing, section 2](06-Testing.md#2-the-two-seams): per-URL request counting, gated responses, and recording that `stopLoading()` was called.
+- [ ] Register it on an ephemeral `URLSessionConfiguration`.
+- [ ] Tests: the rest of [06-Testing, section 5](06-Testing.md#5-api-layer-test-cases).
+
+**Criterion:** every status, transport and cursor case in the section-5 table is green, with no network access.
+
+**Note:** build the gating and the `stopLoading()` recording **now**, even though nothing needs them until step 10. Retrofitting them into a stub that other tests already depend on is the more expensive order.
+
+---
+
+## Step 4 — View model: page sequencing
+
+**Goal:** the guard, and the reason no debounce is needed.
+
+**Files:** `Characters/List/CharacterListState.swift`, `CharacterListViewModel.swift`. `TestSupport/FakeCharacterService.swift`.
+
+- [ ] `CharacterListState` as one enum ([03-Architecture, section 6](03-Architecture.md#6-presentation)).
+- [ ] The view model's state from [04-Pagination, section 1](04-Pagination.md#1-the-state). No `hasMore`, no `currentPage`.
+- [ ] `loadNextPageIfNeeded()` with the guard from [04-Pagination, section 3](04-Pagination.md#3-the-trigger-and-the-guard).
+- [ ] `nextPage` advances **only on success**.
+- [ ] `FakeCharacterService`: programmable per page, records requested pages in order.
+- [ ] Tests: the sequencing table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
+
+**Discharges:** [BR-1, BR-2, BR-4](01-Specification.md#4-behaviour-rules).
+
+**Criterion:** three trigger calls before a response produce exactly one request.
+
+**Common mistake:** reaching for a debounce or a `Task.sleep` to stop duplicate triggers. The guard already does it, synchronously and exactly.
+
+---
+
+## Step 5 — Refresh and the generation counter
+
+**Goal:** the one property that cancellation alone cannot provide.
+
+- [ ] `generation`, incremented by `refresh()`, compared at every completion.
+- [ ] `refresh()` per [04-Pagination, section 5](04-Pagination.md#5-refresh): cancel, bump, load page 1, `await` the task.
+- [ ] Refresh enters `loadingNext`, not `loadingFirst` — the list must not blank out.
+- [ ] Refresh does not clear `items`, does not reset `nextPage`, does not touch the image cache.
+- [ ] Tests: the refresh-race table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
+
+**Discharges:** [BR-7, BR-8](01-Specification.md#4-behaviour-rules).
+
+**Criterion:** a page-3 response released **before** the refreshed page 1 is still discarded.
+
+**Common mistake:** trusting `cancel()`. Cancellation is cooperative; a request past its last checkpoint delivers anyway — [ADR-08](03-Architecture.md#adr-08--generation-counter-not-cancellation-alone).
+
+---
+
+## Step 6 — Failure states and retry
+
+**Goal:** two error slots, manual retry, no auto-retry loop.
+
+- [ ] `.failedFirst` when `items` is empty, `.failedNext` otherwise ([BR-5](01-Specification.md#4-behaviour-rules)).
+- [ ] `retry()` as an exhaustive `switch` with no `default`.
+- [ ] Retry re-requests `nextPage` — the page that failed.
+- [ ] `catch is CancellationError` before `catch let error as APIError`.
+- [ ] Tests: the failure-and-retry table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
+
+**Discharges:** [BR-2, BR-5, BR-6](01-Specification.md#4-behaviour-rules).
+
+**Criterion:** after page 4 fails, a trigger does nothing and Retry requests page 4.
+
+**Common mistake:** letting the trigger fire from `.failedNext`. On a network that is broken rather than absent, that is an unbounded request loop, and it only appears in exactly that condition.
+
+---
+
+## Step 7 — The list screen
+
+**Goal:** the screen, with a real trigger and real error slots — placeholder images for now.
+
+**Files:** `Characters/List/CharacterListView.swift`, `CharacterRow.swift`. `DesignSystem/ErrorStateView.swift`, `LoadingFooter.swift`.
+
+- [ ] `List` + `ForEach`, `switch` over `state` with no `default`.
+- [ ] Trigger on the last row's `onAppear`, distance as a named constant ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)).
+- [ ] Full-screen `ErrorStateView` for `.failedFirst`; inline error row for `.failedNext`.
+- [ ] `LoadingFooter` for `.loadingNext`; nothing at all for `.endOfFeed`.
+- [ ] `.refreshable { await viewModel.refresh() }`.
+- [ ] `.task { viewModel.loadFirstPage() }`.
+- [ ] Rows sized for dynamic type — no fixed heights.
+- [ ] `CompositionRoot` assembling the real service.
+
+**Discharges:** [BR-3, BR-5](01-Specification.md#4-behaviour-rules).
+
+**Criterion:** the app scrolls a real endless feed against the real API. Airplane mode mid-scroll produces the inline error row; turning it off and tapping Retry continues the feed.
+
+---
+
+## Step 8 — `CacheKey` and `ImageMemoryCache`
+
+**Goal:** the pure, easily-tested half of image loading.
+
+**Files:** `Images/CacheKey.swift`, `ImageMemoryCache.swift`.
+
+- [ ] `CacheKey` with the six normalisation rules from [05-Image-Loading, section 2](05-Image-Loading.md#2-cachekey). A distinct `Hashable, Sendable` type, not a `String`.
+- [ ] `ImageMemoryCache`: `countLimit = 100`, `totalCostLimit = 100 MB`, cost = `bytesPerRow * height`.
+- [ ] Memory-warning subscription calling `removeAllObjects()`.
+- [ ] `Sendable`, **not** an actor — [05-Image-Loading, section 1](05-Image-Loading.md#1-the-pieces).
+- [ ] Tests: the parameterised key table and the cache table in [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
+
+**Discharges:** [BR-12](01-Specification.md#4-behaviour-rules).
+
+**Criterion:** case differences in the host collide; case differences in the path do not.
+
+**Common mistake:** lowercasing the whole URL. Paths are case-sensitive, and that collides two genuinely different images into one.
+
+---
+
+## Step 9 — `ImageLoader`: deduplication
+
+**Goal:** N concurrent requests for one URL become one download. Reference counting comes next.
+
+**Files:** `Images/ImageLoader.swift`, `ImageLoadError.swift`.
+
+- [ ] The actor, the in-flight table, `retain` joining an existing entry.
+- [ ] `complete` / `discard` removing the entry, with the identity check already in place.
+- [ ] Download and decode as a `nonisolated static` function — actor isolation is not held across the download.
+- [ ] `byPreparingForDisplay()`, off the main thread, with a docstring on why.
+- [ ] `Task.checkCancellation()` between download and decode.
+- [ ] `nonisolated func cachedImage(for:)` for the synchronous peek step 11 needs.
+- [ ] Tests: the deduplication rows of [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
+
+**Discharges:** [BR-10](01-Specification.md#4-behaviour-rules).
+
+**Criterion:** ten concurrent calls for one URL produce one stub request and ten identical results.
+
+**Common mistake:** making the shared task a child task. It then inherits the first caller's cancellation, and step 10 becomes impossible.
+
+---
+
+## Step 10 — `ImageLoader`: reference-counted cancellation
+
+**Goal:** the hardest correctness property in the project ([ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation)).
+
+- [ ] `observers` on `Entry`; `retain` increments, `release` decrements.
+- [ ] `withTaskCancellationHandler` in `image(for:)`, with `onCancel` hopping back onto the actor to release.
+- [ ] Reaching zero: remove **and** cancel within one isolated step, with no `await` between them.
+- [ ] `Task.checkCancellation()` after the await, so a cancelled caller does not resolve with an image thirty seconds later.
+- [ ] The identity guard verified against the teardown race described in [05-Image-Loading, section 4](05-Image-Loading.md#4-reference-counted-cancellation).
+- [ ] Log line for "download finished with no observers" — an assertion in disguise; it should never fire.
+- [ ] Tests: every remaining row of [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
+
+**Discharges:** [BR-11](01-Specification.md#4-behaviour-rules).
+
+**Criterion:** one of two observers cancelling leaves `stopLoading()` unrecorded and the survivor still gets the image; both cancelling records it exactly once.
+
+**Common mistake:** an `await` between removing the entry and cancelling the task. A new observer slips into the gap, joins a task that is about to be cancelled, and waits forever.
+
+**Write the tests first for this step.** Every rule here is about an interleaving, and an interleaving is not something the simulator will show you.
+
+---
+
+## Step 11 — `RemoteImage`
+
+**Goal:** the SwiftUI side of cancellation.
+
+**Files:** `Images/RemoteImage.swift`, environment key for the loader.
+
+- [ ] `.task(id: url)` — the whole cancellation story on this side.
+- [ ] The synchronous cache peek, and `animated: false` on that path.
+- [ ] Fade-in only for images that actually came off the network.
+- [ ] `catch is CancellationError` leaves the phase alone.
+- [ ] Placeholder is a fixed-size shape, not a `ProgressView`.
+- [ ] `@Entry` environment value; `ImageLoader` constructed in `CompositionRoot`.
+- [ ] Wire it into `CharacterRow`.
+
+**Discharges:** [BR-13](01-Specification.md#4-behaviour-rules) — the row now shows a real remote image, and it is not an `AsyncImage`.
+
+**Criterion:** scrolling fast up and down produces no flicker on cached rows, no broken-image icons, and no duplicate requests in the log.
+
+**Common mistake:** treating `CancellationError` as a failure. The visible symptom is broken-image icons scattered across the list whenever the user scrolls quickly.
+
+---
+
+## Step 12 — The detail screen
+
+**Goal:** the cheap screen, and the proof that the shared cache is doing its job.
+
+**Files:** `Characters/Detail/CharacterDetailView.swift`.
+
+- [ ] `NavigationStack` + `navigationDestination`; the `Character` is passed in, not re-fetched.
+- [ ] Large image via `RemoteImage`, name, species, gender, status, origin, location.
+- [ ] Returning to the list preserves the scroll position.
+
+**Criterion:** the detail image appears instantly — it is a cache hit from the row that was just tapped.
+
+---
+
+## Step 13 — Localisation, accessibility, logging
+
+**Goal:** the standards from [03-Architecture, section 8](03-Architecture.md#8-engineering-quality-standards), applied rather than aspired to.
+
+- [ ] Every displayed string moved into `Localizable.xcstrings`. Zero displayed literals in code.
+- [ ] Error copy by `APIError` case; the offline case gets its own wording ([BR-9](01-Specification.md#4-behaviour-rules)).
+- [ ] Row accessibility label combining name, species and status into one phrase; avatars `.accessibilityHidden(true)`.
+- [ ] `accessibilityIdentifier` on rows for the UI test.
+- [ ] `os.Logger`, one subsystem, categories `networking` / `images` / `pagination`.
+- [ ] Full pass at the largest dynamic type setting and in dark mode.
+
+**Discharges:** [BR-9](01-Specification.md#4-behaviour-rules).
+
+**Criterion:** a grep for user-facing literals in `.swift` files returns nothing; VoiceOver reads a row as one sentence.
+
+---
+
+## Step 14 — UI smoke test
+
+**Goal:** proof that the wiring is connected, end to end, with no network.
+
+**Files:** `PaginationAndAsyncImagesUITests/CharacterListUITests.swift`.
+
+- [ ] Launch argument selecting the fake service; `CompositionRoot` honours it.
+- [ ] The scenario from [06-Testing, section 7](06-Testing.md#7-ui-tests).
+- [ ] No `sleep`, no screenshot comparison, no network.
+
+**Criterion:** the suite passes in airplane mode.
+
+---
+
+## Technical debt registry
+
+Kept in writing throughout.
+The format is mandatory: **what was simplified — what breaks — when it becomes a problem — how it is paid off**.
+Debt that is not written down is debt that has been forgotten.
+
+| # | Simplified | What breaks | When it bites | How it is paid off | Status |
+|---|---|---|---|---|---|
+| 1 | One target instead of modules ([ADR-13](03-Architecture.md#adr-13--one-target-folders-as-layers)) | The compiler enforces none of the [dependency rules](03-Architecture.md#3-dependency-rules); a view could call a service and nothing would complain | A second feature folder, or a second engineer | Split into SPM targets along the existing folder boundaries | open, accepted for v1 |
+| 2 | No boundary-guard script | Rule 1's consequences are caught by review only, and review misses things consistently | The first time a DTO shows up in a view model | A build-phase script, or the module split in row 1 | open |
+| 3 | Memory-only image cache ([ADR-09](03-Architecture.md#adr-09--memory-only-image-cache-with-explicit-bounds)) | Nothing survives a cold launch; every relaunch re-downloads every avatar | Any real use on a metered connection | A disk layer behind the same `ImageMemoryCache` interface | open, out of scope for v1 |
+| 4 | Reference-counted cancellation discards near-complete downloads ([ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation)) | Fast scrolling on a slow connection starts and abandons the same image repeatedly | Immediately, on a slow connection — this is a deliberate cost, not a latent one | Delete `entry.task.cancel()` in `release`; the rest of the design stays | accepted deliberately, for the exercise |
+| 5 | Trigger on the last row ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)) | The list visibly stalls at the bottom on a slow connection | Immediately, again by choice | Raise `prefetchDistance` from 0; tests are written against the constant | accepted deliberately, for the exercise |
+| 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open |
+
+New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
+
+---
+
+## After v1
+
+Optional directions.
+Each one tests the quality of the architecture: if the change spills outside its expected layer, an abstraction is wrong.
+
+| Direction | What it tests | Expected size |
+|---|---|---|
+| Disk cache for images | whether the cache is really behind an interface | one new type, one line in `CompositionRoot` |
+| Search and filters (`?name=`, `?status=`) | whether `Endpoint` and the service generalise | a query parameter, a new view model input |
+| A second paginated resource (locations, episodes) | whether pagination is a pattern or a one-off | a generic paginator, or a painful copy-paste that proves it was not |
+| A second language | the quality of the localisation setup | filling in the catalogue, zero `.swift` edits |
+
+The last row is the fastest check available: if adding a language requires touching a single Swift file, the localisation was done wrong.
+
+The third row is the most honest one.
+If the list view model cannot be generalised without rewriting it, then what was built was a character list, not pagination — which would be worth knowing.
+
+---
+
+## Rough size
+
+| Steps | Topic | Time |
+|---|---|---|
+| 0 | Setup | ~1 h |
+| 1–3 | Models and the API layer | ~5 h |
+| 4–6 | Pagination in the view model | ~5 h |
+| 7 | The list screen | ~3 h |
+| 8–11 | Image loading | ~8 h |
+| 12–14 | Detail, polish, UI test | ~5 h |
+
+Roughly 27 hours.
+Steps 9 and 10 are the ones that will take longer than they look, and they are the reason the project exists.

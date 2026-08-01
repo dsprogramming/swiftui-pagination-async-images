@@ -1,7 +1,7 @@
 import Foundation
 
-/// Метадані застосунку, зашиті генератором зі специфікації `PaginationAndAsyncImages.md`.
-/// Винесені в окремий тип, щоб їх можна було показати в UI і перевірити в тестах.
+/// App metadata baked in by the generator from the `PaginationAndAsyncImages.md` specification.
+/// Extracted into a type of its own so it can be shown in the UI and asserted on in tests.
 enum AppInfo {
     static let displayName = "Pagination & Async Images"
     static let bundleIdentifier = "com.dsprogramming.paginationandasyncimages"

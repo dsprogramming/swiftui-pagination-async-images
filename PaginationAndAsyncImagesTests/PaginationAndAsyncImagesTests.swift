@@ -2,12 +2,12 @@ import Testing
 @testable import PaginationAndAsyncImages
 
 struct PaginationAndAsyncImagesTests {
-    @Test("Назва застосунку не порожня")
+    @Test("app display name is not empty")
     func displayNameIsNotEmpty() {
         #expect(!AppInfo.displayName.isEmpty)
     }
 
-    @Test("Bundle identifier збігається зі специфікацією")
+    @Test("bundle identifier matches the specification")
     func bundleIdentifierMatchesSpec() {
         #expect(AppInfo.bundleIdentifier == "com.dsprogramming.paginationandasyncimages")
     }
