@@ -173,11 +173,11 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Goal:** the one property that cancellation alone cannot provide.
 
-- [ ] `generation`, incremented by `refresh()`, compared at every completion.
-- [ ] `refresh()` per [04-Pagination, section 5](04-Pagination.md#5-refresh): cancel, bump, load page 1, `await` the task.
-- [ ] Refresh enters `loadingNext`, not `loadingFirst` — the list must not blank out.
-- [ ] Refresh does not clear `items`, does not reset `nextPage`, does not touch the image cache.
-- [ ] Tests: the refresh-race table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
+- [x] `generation`, incremented by `refresh()`, compared at every completion.
+- [x] `refresh()` per [04-Pagination, section 5](04-Pagination.md#5-refresh): cancel, bump, load page 1, `await` the task.
+- [x] Refresh enters `loadingNext`, not `loadingFirst` — the list must not blank out.
+- [x] Refresh does not clear `items`, does not reset `nextPage`, does not touch the image cache.
+- [x] Tests: the refresh-race table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
 
 **Discharges:** [BR-7, BR-8](01-Specification.md#4-behaviour-rules).
 

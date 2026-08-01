@@ -7,6 +7,9 @@ final class CharacterListViewModel {
     private(set) var state: CharacterListState = .loadingFirst
 
     private var nextPage: Int? = 1
+    /// Identifies the current load so completions from cancelled, superseded tasks cannot mutate UI state.
+    private var generation = 0
+    private var loadTask: Task<Void, Never>?
     private let service: CharacterService
 
     init(service: CharacterService) {
@@ -18,7 +21,7 @@ final class CharacterListViewModel {
             return
         }
 
-        load(page: 1, replacingAll: true, priority: .userInitiated)
+        load(page: 1, replacingAll: true, isRefresh: false, priority: .userInitiated)
     }
 
     func loadNextPageIfNeeded() {
@@ -26,18 +29,42 @@ final class CharacterListViewModel {
             return
         }
 
-        load(page: page, replacingAll: false, priority: .utility)
+        load(page: page, replacingAll: false, isRefresh: false, priority: .utility)
     }
 
-    private func load(page: Int, replacingAll: Bool, priority: TaskPriority) {
-        state = replacingAll ? .loadingFirst : .loadingNext
+    /// Replaces the feed while retaining existing rows until the refreshed first page completes.
+    func refresh() async {
+        loadTask?.cancel()
+        generation += 1
+        load(page: 1, replacingAll: true, isRefresh: true, priority: .userInitiated)
+        await loadTask?.value
+    }
 
-        Task(priority: priority) { [service] in
+    private func load(
+        page: Int,
+        replacingAll: Bool,
+        isRefresh: Bool,
+        priority: TaskPriority
+    ) {
+        state = isRefresh || !replacingAll ? .loadingNext : .loadingFirst
+        let loadGeneration = generation
+
+        loadTask = Task(priority: priority) { [service] in
             do {
                 let page = try await service.characters(page: page)
+                guard loadGeneration == self.generation else {
+                    return
+                }
                 apply(page, replacingAll: replacingAll)
+            } catch is CancellationError {
+                return
+            } catch let error as APIError {
+                guard loadGeneration == self.generation, isRefresh else {
+                    return
+                }
+                state = .failedNext(error)
             } catch {
-                // Failure-state transitions are introduced with retry behaviour in step 6.
+                return
             }
         }
     }

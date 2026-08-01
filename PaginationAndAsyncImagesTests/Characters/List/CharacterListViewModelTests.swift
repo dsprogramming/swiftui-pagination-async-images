@@ -104,6 +104,209 @@ struct CharacterListViewModelTests {
         #expect(await service.requestedPages == [1])
     }
 
+    @Test("a page released after refresh is discarded")
+    func stalePageReleasedAfterRefreshIsDiscarded() async {
+        let service = FakeCharacterService()
+        let initialItems = characters(count: 2)
+        let inFlightItems = characters(startingAt: 3, count: 2)
+        let refreshedItems = characters(startingAt: 100, count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
+        await service.stub(page: 2, with: .suspend)
+        await service.stub(page: 2, with: .page(page(items: inFlightItems, nextPage: 3)))
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: refreshedItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let initialStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await initialStateChange.wait()
+        viewModel.loadNextPageIfNeeded()
+        await service.waitForRequest(page: 2)
+        let refreshTask = Task { await viewModel.refresh() }
+        await service.waitForRequest(page: 1, count: 2)
+
+        await service.release(page: 1)
+        await refreshTask.value
+        await service.release(page: 2)
+
+        #expect(viewModel.items.map(\.id) == refreshedItems.map(\.id))
+        #expect(isLoaded(viewModel.state))
+    }
+
+    @Test("a page released before the refreshed page is still discarded")
+    func stalePageReleasedBeforeRefreshedPageIsDiscarded() async {
+        let service = FakeCharacterService()
+        let initialItems = characters(count: 2)
+        let secondPageItems = characters(startingAt: 3, count: 2)
+        let staleItems = characters(startingAt: 5, count: 2)
+        let refreshedItems = characters(startingAt: 100, count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
+        await service.stub(page: 2, with: .suspend)
+        await service.stub(page: 2, with: .page(page(items: secondPageItems, nextPage: 3)))
+        await service.stub(page: 3, with: .suspend)
+        await service.stub(page: 3, with: .page(page(items: staleItems, nextPage: 4)))
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: refreshedItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await firstPageStateChange.wait()
+        viewModel.loadNextPageIfNeeded()
+        await service.waitForRequest(page: 2)
+        let secondPageStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 2)
+        await secondPageStateChange.wait()
+        viewModel.loadNextPageIfNeeded()
+        await service.waitForRequest(page: 3)
+        let refreshTask = Task { await viewModel.refresh() }
+        await service.waitForRequest(page: 1, count: 2)
+
+        await service.release(page: 3)
+
+        #expect(viewModel.items.map(\.id) == (initialItems + secondPageItems).map(\.id))
+        #expect(isLoadingNext(viewModel.state))
+
+        let refreshedStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await refreshedStateChange.wait()
+        await refreshTask.value
+
+        #expect(viewModel.items.map(\.id) == refreshedItems.map(\.id))
+        #expect(isLoaded(viewModel.state))
+    }
+
+    @Test("refresh replaces existing items rather than appending them")
+    func refreshReplacesExistingItems() async {
+        let service = FakeCharacterService()
+        let initialItems = characters(count: 2)
+        let refreshedItems = characters(startingAt: 100, count: 3)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: refreshedItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let initialStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await initialStateChange.wait()
+        let refreshTask = Task { await viewModel.refresh() }
+        await service.waitForRequest(page: 1, count: 2)
+
+        #expect(isLoadingNext(viewModel.state))
+        #expect(viewModel.items.map(\.id) == initialItems.map(\.id))
+
+        let refreshedStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await refreshedStateChange.wait()
+        await refreshTask.value
+
+        #expect(viewModel.items.map(\.id) == refreshedItems.map(\.id))
+    }
+
+    @Test("a refresh failure preserves existing items and the cursor")
+    func refreshFailurePreservesExistingItemsAndCursor() async {
+        let service = FakeCharacterService()
+        let initialItems = characters(count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .failure(.transport(URLError(.notConnectedToInternet))))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let initialStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await initialStateChange.wait()
+        let refreshTask = Task { await viewModel.refresh() }
+        await service.waitForRequest(page: 1, count: 2)
+        let failureStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await failureStateChange.wait()
+        await refreshTask.value
+
+        #expect(viewModel.items.map(\.id) == initialItems.map(\.id))
+        #expect(isFailedNext(viewModel.state))
+
+        viewModel.loadNextPageIfNeeded()
+        #expect(await service.requestedPages == [1, 1])
+    }
+
+    @Test("only the second of two refreshes applies")
+    func onlySecondRefreshApplies() async {
+        let service = FakeCharacterService()
+        let initialItems = characters(count: 2)
+        let firstRefreshItems = characters(startingAt: 100, count: 2)
+        let secondRefreshItems = characters(startingAt: 200, count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: firstRefreshItems, nextPage: 2)))
+        await service.stub(page: 1, with: .page(page(items: secondRefreshItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let initialStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await initialStateChange.wait()
+        let firstRefreshTask = Task { await viewModel.refresh() }
+        await service.waitForRequest(page: 1, count: 2)
+        let secondRefreshTask = Task { await viewModel.refresh() }
+        await service.waitForRequest(page: 1, count: 3)
+
+        await service.release(page: 1)
+        #expect(viewModel.items.map(\.id) == initialItems.map(\.id))
+        let secondRefreshStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await secondRefreshStateChange.wait()
+        await firstRefreshTask.value
+        await secondRefreshTask.value
+
+        #expect(viewModel.items.map(\.id) == secondRefreshItems.map(\.id))
+    }
+
+    @Test("refresh does not return until its page finishes loading")
+    func refreshWaitsForItsLoad() async {
+        let service = FakeCharacterService()
+        let initialItems = characters(count: 2)
+        let refreshedItems = characters(startingAt: 100, count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: refreshedItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let initialStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await initialStateChange.wait()
+
+        await confirmation("refresh completion") { confirmRefreshCompletion in
+            let refreshTask = Task { @MainActor in
+                await viewModel.refresh()
+                #expect(isLoaded(viewModel.state))
+                confirmRefreshCompletion()
+            }
+            await service.waitForRequest(page: 1, count: 2)
+            #expect(isLoadingNext(viewModel.state))
+
+            await service.release(page: 1)
+            await refreshTask.value
+        }
+    }
+
     private func page(items: [Character], nextPage: Int?) -> Page<Character> {
         Page(items: items, nextPage: nextPage, totalPages: nextPage == nil ? 1 : nextPage ?? 1)
     }
@@ -132,6 +335,20 @@ struct CharacterListViewModelTests {
 
     private func isEndOfFeed(_ state: CharacterListState) -> Bool {
         if case .endOfFeed = state {
+            return true
+        }
+        return false
+    }
+
+    private func isLoadingNext(_ state: CharacterListState) -> Bool {
+        if case .loadingNext = state {
+            return true
+        }
+        return false
+    }
+
+    private func isFailedNext(_ state: CharacterListState) -> Bool {
+        if case .failedNext = state {
             return true
         }
         return false

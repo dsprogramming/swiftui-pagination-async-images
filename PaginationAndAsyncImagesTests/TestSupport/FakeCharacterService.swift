@@ -10,7 +10,7 @@ actor FakeCharacterService: CharacterService {
 
     private var responses: [Int: [Response]] = [:]
     private var requests: [Int] = []
-    private var requestWaiters: [Int: [CheckedContinuation<Void, Never>]] = [:]
+    private var requestWaiters: [Int: [RequestWaiter]] = [:]
     private var continuations: [Int: [CheckedContinuation<Result<Page<Character>, APIError>, Never>]] = [:]
 
     func stub(page: Int, with response: Response) {
@@ -19,9 +19,13 @@ actor FakeCharacterService: CharacterService {
 
     func characters(page: Int) async throws -> Page<Character> {
         requests.append(page)
-        let waiters = requestWaiters.removeValue(forKey: page) ?? []
-        for waiter in waiters {
-            waiter.resume()
+        let waiters = requestWaiters[page] ?? []
+        let receivedRequestCount = requests.count(where: { $0 == page })
+        let readyWaiters = waiters.filter { $0.requestCount <= receivedRequestCount }
+        let pendingWaiters = waiters.filter { $0.requestCount > receivedRequestCount }
+        requestWaiters[page] = pendingWaiters
+        for waiter in readyWaiters {
+            waiter.continuation.resume()
         }
 
         let response = dequeueResponse(for: page)
@@ -43,13 +47,15 @@ actor FakeCharacterService: CharacterService {
         requests
     }
 
-    func waitForRequest(page: Int) async {
-        if requests.contains(page) {
+    func waitForRequest(page: Int, count requestCount: Int = 1) async {
+        if requests.count(where: { $0 == page }) >= requestCount {
             return
         }
 
         await withCheckedContinuation { continuation in
-            requestWaiters[page, default: []].append(continuation)
+            requestWaiters[page, default: []].append(
+                RequestWaiter(requestCount: requestCount, continuation: continuation)
+            )
         }
     }
 
@@ -79,5 +85,10 @@ actor FakeCharacterService: CharacterService {
         let response = pageResponses.removeFirst()
         responses[page] = pageResponses
         return response
+    }
+
+    private struct RequestWaiter {
+        let requestCount: Int
+        let continuation: CheckedContinuation<Void, Never>
     }
 }
