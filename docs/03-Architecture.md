@@ -314,3 +314,11 @@ Every dependency arrives through an initialiser, and the graph is assembled in e
 
 `ImageLoader` reaches the view tree through `@Environment` rather than through initialisers, because threading one object through six view initialisers is boilerplate that expresses nothing.
 That is the only exception, it is app-wide by nature, and it is still constructed in the composition root — which is what keeps it replaceable in tests.
+
+### ADR-15 — Build the `URLProtocol` test seam with the networking boundary
+
+`StubURLProtocol` is implemented in step 2 alongside `APIClient`, rather than in step 3 alongside `RemoteCharacterService`.
+
+The API client's status, transport, and cancellation contracts need a real `URLSession` backed by this seam to be tested before the client becomes a dependency of the character service. Deferring the stub would force step 2 to either lack required tests or duplicate a disposable test transport.
+
+The stub retains all three planned capabilities — request counting, gated responses, and `stopLoading()` recording — so image-loader tests can use the same deterministic seam later without changing its contract. Step 3 only registers and consumes the already-established seam.

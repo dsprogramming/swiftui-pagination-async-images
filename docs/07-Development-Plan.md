@@ -116,12 +116,14 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 **Goal:** the URLSession layer, with the pipeline order that matters.
 
 **Files:** `Networking/Endpoint.swift`, `APIClient.swift`, `APIError.swift`.
+`Tests/TestSupport/StubURLProtocol.swift`.
 
-- [ ] `Endpoint`: path plus query items, URL built by `URLComponents`. No string concatenation, no interpolation into a path.
-- [ ] `APIError` with its three cases. `CancellationError` is **not** among them.
-- [ ] `APIClient.send`, in the order given in [02-API-Contract, section 9](02-API-Contract.md#9-request-pipeline).
-- [ ] `Task.checkCancellation()` between the download and the decode, with a docstring saying why it sits exactly there.
-- [ ] `nonisolated` and `Sendable`; decoding does not run on the main actor.
+- [x] `Endpoint`: path plus query items, URL built by `URLComponents`. No string concatenation, no interpolation into a path.
+- [x] `APIError` with its three cases. `CancellationError` is **not** among them.
+- [x] `APIClient.send`, in the order given in [02-API-Contract, section 9](02-API-Contract.md#9-request-pipeline).
+- [x] `Task.checkCancellation()` between the download and the decode, with a docstring saying why it sits exactly there.
+- [x] `nonisolated` and `Sendable`; decoding does not run on the main actor.
+- [x] `StubURLProtocol` with all three capabilities from [06-Testing, section 2](06-Testing.md#2-the-two-seams): per-URL request counting, gated responses, and recording that `stopLoading()` was called.
 
 **Criterion:** a `404` produces `.unacceptableStatus(404)`; a cancel before the decode produces `CancellationError`.
 
@@ -133,11 +135,10 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Goal:** the seam the rest of the project is tested through.
 
-**Files:** `Characters/Service/CharacterService.swift`, `RemoteCharacterService.swift`. `TestSupport/StubURLProtocol.swift`.
+**Files:** `Characters/Service/CharacterService.swift`, `RemoteCharacterService.swift`.
 
 - [ ] The one-method protocol, `Sendable`, typed throws.
 - [ ] `RemoteCharacterService` composing `APIClient` and the mapping from step 1.
-- [ ] `StubURLProtocol` with all three capabilities from [06-Testing, section 2](06-Testing.md#2-the-two-seams): per-URL request counting, gated responses, and recording that `stopLoading()` was called.
 - [ ] Register it on an ephemeral `URLSessionConfiguration`.
 - [ ] Tests: the rest of [06-Testing, section 5](06-Testing.md#5-api-layer-test-cases).
 
