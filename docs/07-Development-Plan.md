@@ -94,14 +94,14 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `Characters/Model/` — `Character.swift`, `Place.swift`, `Status.swift`, `Page.swift`. `Characters/Service/CharacterDTO.swift`, `CharacterPageDTO.swift`. `Tests/Fixtures/character-page-1.json`.
 
-- [ ] **Capture a real response** from `GET /character?page=1` and check it in as a fixture. Verify every claim in [02-API-Contract, section 2](02-API-Contract.md#2-response-envelope) against it and correct the document if it is wrong.
-- [ ] Also capture the `404` body for an out-of-range page.
-- [ ] `Character`, `Place`, `Status`, `Page<T>` — all `Sendable`, `Foundation` only.
-- [ ] `Status`: case-insensitive, `.unknown` fallback, does not throw. Docstring saying why, so nobody "fixes" it into a strict decoder.
-- [ ] DTOs, `private` to their file where the language allows.
-- [ ] Cursor parsing: `info.next` → `Int?`, as its own tested function. An unparseable link is a **decoding error**, not a `nil` cursor.
-- [ ] Mapping DTO → model in one place.
-- [ ] Tests: the decoding and mapping rows of [06-Testing, section 5](06-Testing.md#5-api-layer-test-cases).
+- [x] **Capture a real response** from `GET /character?page=1` and check it in as a fixture. Verify every claim in [02-API-Contract, section 2](02-API-Contract.md#2-response-envelope) against it and correct the document if it is wrong.
+- [x] Also capture the `404` body for an out-of-range page.
+- [x] `Character`, `Place`, `Status`, `Page<T>` — all `Sendable`, `Foundation` only.
+- [x] `Status`: case-insensitive, `.unknown` fallback, does not throw. Docstring saying why, so nobody "fixes" it into a strict decoder.
+- [x] DTOs, `private` to their file where the language allows.
+- [x] Cursor parsing: `info.next` → `Int?`, as its own tested function. An unparseable link is a **decoding error**, not a `nil` cursor.
+- [x] Mapping DTO → model in one place.
+- [x] Tests: the decoding and mapping rows of [06-Testing, section 5](06-Testing.md#5-api-layer-test-cases).
 
 **Discharges:** [BR-4](01-Specification.md#4-behaviour-rules) (the cursor).
 
