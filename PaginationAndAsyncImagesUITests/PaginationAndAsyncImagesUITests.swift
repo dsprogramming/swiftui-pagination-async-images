@@ -6,12 +6,10 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     }
 
     @MainActor
-    func testAppShowsTitleOnLaunch() throws {
+    func testAppLaunches() throws {
         let app = XCUIApplication()
         app.launch()
 
-        let title = app.staticTexts["appTitle"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Pagination & Async Images")
+        XCTAssertEqual(app.state, .runningForeground)
     }
 }

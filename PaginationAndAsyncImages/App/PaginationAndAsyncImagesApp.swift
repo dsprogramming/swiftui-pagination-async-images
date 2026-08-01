@@ -4,7 +4,7 @@ import SwiftUI
 struct PaginationAndAsyncImagesApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Text("…")
         }
     }
 }

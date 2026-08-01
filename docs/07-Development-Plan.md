@@ -68,20 +68,22 @@ This is not ceremony: each line corresponds to one class of problem that otherwi
 
 **Files:** build settings; `PaginationAndAsyncImages/` folder tree; delete `ContentView.swift`.
 
-- [ ] Delete `ContentView.swift`; leave `WindowGroup { Text("…") }` in the app entry point.
-- [ ] Build settings at **project** level, target overrides removed: `IPHONEOS_DEPLOYMENT_TARGET = 18.0`, `SWIFT_VERSION = 6.0`, `SWIFT_STRICT_CONCURRENCY = complete`.
-- [ ] `SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated` — see [ADR-10](03-Architecture.md#adr-10--default-actor-isolation-is-nonisolated). The template sets `MainActor`, which would silently defeat the whole exercise.
-- [ ] Create the folder tree from [03-Architecture, section 2](03-Architecture.md#2-layers-and-folder-structure); synchronized groups pick it up automatically.
-- [ ] Mirror the structure in `PaginationAndAsyncImagesTests/`, plus a `TestSupport/` folder.
-- [ ] `EXCLUDED_SOURCE_FILE_NAMES = .gitkeep` — synchronized groups otherwise copy empty-folder placeholders into the bundle as resources.
-- [ ] Create `Localizable.xcstrings`, even while empty.
-- [ ] `BuildConfigurationTests`: read `MinimumOSVersion` out of the built bundle and assert `18.0`. [ADR-01](03-Architecture.md#adr-01--minimum-ios-180) has no representation in code, so it regresses invisibly on Xcode updates.
-- [ ] Replace the template UI test with a launch smoke test — an empty UI target does not link, so a file is needed there now.
+- [x] Delete `ContentView.swift`; leave `WindowGroup { Text("…") }` in the app entry point.
+- [x] Build settings at **project** level, target overrides removed: `IPHONEOS_DEPLOYMENT_TARGET = 18.0`, `SWIFT_VERSION = 6.0`, `SWIFT_STRICT_CONCURRENCY = complete`.
+- [x] `SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated` — see [ADR-10](03-Architecture.md#adr-10--default-actor-isolation-is-nonisolated). The template sets `MainActor`, which would silently defeat the whole exercise.
+- [x] Create the folder tree from [03-Architecture, section 2](03-Architecture.md#2-layers-and-folder-structure); synchronized groups pick it up automatically.
+- [x] Mirror the structure in `PaginationAndAsyncImagesTests/`, plus a `TestSupport/` folder.
+- [x] `EXCLUDED_SOURCE_FILE_NAMES = .gitkeep` — synchronized groups otherwise copy empty-folder placeholders into the bundle as resources.
+- [x] Create `Localizable.xcstrings`, even while empty.
+- [x] `BuildConfigurationTests`: read `MinimumOSVersion` out of the built bundle and assert `18.0`. [ADR-01](03-Architecture.md#adr-01--minimum-ios-180) has no representation in code, so it regresses invisibly on Xcode updates.
+- [x] Replace the template UI test with a launch smoke test — an empty UI target does not link, so a file is needed there now.
 
 **Decision to confirm before doing it:** whether to adopt SwiftLint.
 [ADR-03](03-Architecture.md#adr-03--no-asyncimage-no-third-party-libraries) bans third-party *libraries*; a developer tool that ships no code into the bundle is a different thing, and the [quality bar](#the-quality-bar) argues for it.
 If adopted: config at the repo root, a build phase, and `force_unwrapping` / `force_try` / `force_cast` / `todo` as **errors**.
 If not: those bans are enforced by review, and that goes in the debt registry.
+
+**Decided: not adopted.** Banned constructs are enforced by review only for now — see [row 7 of the technical debt registry](#technical-debt-registry).
 
 **Criterion:** the project builds and launches to an empty screen; zero warnings.
 
@@ -369,6 +371,7 @@ Debt that is not written down is debt that has been forgotten.
 | 4 | Reference-counted cancellation discards near-complete downloads ([ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation)) | Fast scrolling on a slow connection starts and abandons the same image repeatedly | Immediately, on a slow connection — this is a deliberate cost, not a latent one | Delete `entry.task.cancel()` in `release`; the rest of the design stays | accepted deliberately, for the exercise |
 | 5 | Trigger on the last row ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)) | The list visibly stalls at the bottom on a slow connection | Immediately, again by choice | Raise `prefetchDistance` from 0; tests are written against the constant | accepted deliberately, for the exercise |
 | 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open |
+| 7 | No SwiftLint — banned constructs (force unwrap/try/cast, TODO/FIXME) enforced by review only | A banned construct lands in a PR and nobody catches it in review | Any step where review is rushed or skipped | Add SwiftLint config + build phase with those rules as errors | open |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 

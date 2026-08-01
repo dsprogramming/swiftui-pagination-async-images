@@ -24,30 +24,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		4AABCFAD828C81D660CABBE8 /* PaginationAndAsyncImages.app */ = {
-			isa = PBXFileReference;
-			explicitFileType = wrapper.application;
-			includeInIndex = 0;
-			path = PaginationAndAsyncImages.app;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		3712ED74F24FC16D25FF6180 /* PaginationAndAsyncImagesTests.xctest */ = {
-			isa = PBXFileReference;
-			explicitFileType = "wrapper.cfbundle";
-			includeInIndex = 0;
-			path = PaginationAndAsyncImagesTests.xctest;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		C665616909A8D45383B4A99E /* PaginationAndAsyncImagesUITests.xctest */ = {
-			isa = PBXFileReference;
-			explicitFileType = "wrapper.cfbundle";
-			includeInIndex = 0;
-			path = PaginationAndAsyncImagesUITests.xctest;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
+		3712ED74F24FC16D25FF6180 /* PaginationAndAsyncImagesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PaginationAndAsyncImagesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4AABCFAD828C81D660CABBE8 /* PaginationAndAsyncImages.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PaginationAndAsyncImages.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C665616909A8D45383B4A99E /* PaginationAndAsyncImagesUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PaginationAndAsyncImagesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		7BEAC443B044C856FA5AB7B5 /* PaginationAndAsyncImagesUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PaginationAndAsyncImagesUITests;
+			sourceTree = "<group>";
+		};
 		D2F0FF88443F82280A15F294 /* PaginationAndAsyncImages */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PaginationAndAsyncImages;
@@ -58,21 +45,9 @@
 			path = PaginationAndAsyncImagesTests;
 			sourceTree = "<group>";
 		};
-		7BEAC443B044C856FA5AB7B5 /* PaginationAndAsyncImagesUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PaginationAndAsyncImagesUITests;
-			sourceTree = "<group>";
-		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		E93CEEBC6D61234356A175B5 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		28D5E63FCC4A9C84555EAAE1 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -87,10 +62,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E93CEEBC6D61234356A175B5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		B7727878DEA5A2DA6B4EB89B /*  */ = {
+		B7727878DEA5A2DA6B4EB89B = {
 			isa = PBXGroup;
 			children = (
 				D2F0FF88443F82280A15F294 /* PaginationAndAsyncImages */,
@@ -113,6 +95,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		2EAF2E95F808B17260506EE1 /* PaginationAndAsyncImagesUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E5F212F15204678B8C8A557 /* Build configuration list for PBXNativeTarget "PaginationAndAsyncImagesUITests" */;
+			buildPhases = (
+				B8AF3C2D5D8D963CAE5AC7F2 /* Sources */,
+				8B3E403E11B8F64C4752DD54 /* Frameworks */,
+				CBFAE72636EFF55B29BEC80B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0369031CF59240D80E61D9D4 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7BEAC443B044C856FA5AB7B5 /* PaginationAndAsyncImagesUITests */,
+			);
+			name = PaginationAndAsyncImagesUITests;
+			packageProductDependencies = (
+			);
+			productName = PaginationAndAsyncImagesUITests;
+			productReference = C665616909A8D45383B4A99E /* PaginationAndAsyncImagesUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		BD3970FB84B4EF7707F1B251 /* PaginationAndAsyncImages */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9A122470CEAED0C7283D2653 /* Build configuration list for PBXNativeTarget "PaginationAndAsyncImages" */;
@@ -158,29 +163,6 @@
 			productReference = 3712ED74F24FC16D25FF6180 /* PaginationAndAsyncImagesTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		2EAF2E95F808B17260506EE1 /* PaginationAndAsyncImagesUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 5E5F212F15204678B8C8A557 /* Build configuration list for PBXNativeTarget "PaginationAndAsyncImagesUITests" */;
-			buildPhases = (
-				B8AF3C2D5D8D963CAE5AC7F2 /* Sources */,
-				8B3E403E11B8F64C4752DD54 /* Frameworks */,
-				CBFAE72636EFF55B29BEC80B /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				0369031CF59240D80E61D9D4 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				7BEAC443B044C856FA5AB7B5 /* PaginationAndAsyncImagesUITests */,
-			);
-			name = PaginationAndAsyncImagesUITests;
-			packageProductDependencies = (
-			);
-			productName = PaginationAndAsyncImagesUITests;
-			productReference = C665616909A8D45383B4A99E /* PaginationAndAsyncImagesUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -190,8 +172,18 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2650;
 				LastUpgradeCheck = 2650;
-				TargetAttributes = {BD3970FB84B4EF7707F1B251 = {CreatedOnToolsVersion = 26.5;}; EF0E8DB480EBA1A19DC8E1F6 = {CreatedOnToolsVersion = 26.5;}; 2EAF2E95F808B17260506EE1 = {CreatedOnToolsVersion = 26.5;};};
 				ORGANIZATIONNAME = "DS Programming";
+				TargetAttributes = {
+					2EAF2E95F808B17260506EE1 = {
+						CreatedOnToolsVersion = 26.5;
+					};
+					BD3970FB84B4EF7707F1B251 = {
+						CreatedOnToolsVersion = 26.5;
+					};
+					EF0E8DB480EBA1A19DC8E1F6 = {
+						CreatedOnToolsVersion = 26.5;
+					};
+				};
 			};
 			buildConfigurationList = 876664DC74D8AA504A0036B6 /* Build configuration list for PBXProject "PaginationAndAsyncImages" */;
 			developmentRegion = en;
@@ -239,14 +231,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		6175E7D485AC064C784D2742 /* Sources */ = {
+		2D15CBC29D7CAC5B55917471 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		2D15CBC29D7CAC5B55917471 /* Sources */ = {
+		6175E7D485AC064C784D2742 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -263,140 +255,40 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		DA2C3242043B4DCDFF1B0651 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = BD3970FB84B4EF7707F1B251 /* PaginationAndAsyncImages */;
-			targetProxy = 2AB4CE0EEE2B2F03F289A2A3 /* PBXContainerItemProxy */;
-		};
 		0369031CF59240D80E61D9D4 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = BD3970FB84B4EF7707F1B251 /* PaginationAndAsyncImages */;
 			targetProxy = B25702DE251FB598750AB55B /* PBXContainerItemProxy */;
 		};
+		DA2C3242043B4DCDFF1B0651 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BD3970FB84B4EF7707F1B251 /* PaginationAndAsyncImages */;
+			targetProxy = 2AB4CE0EEE2B2F03F289A2A3 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		DD801CE0307B24CCE3CDD281 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				DEVELOPMENT_TEAM = "";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				INFOPLIST_KEY_CFBundleDisplayName = "Pagination & Async Images";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages;
-				ENABLE_PREVIEWS = YES;
-				DEVELOPMENT_ASSET_PATHS = "\"PaginationAndAsyncImages/Preview Content\"";
-			};
-			name = Debug;
-		};
-		6A674FCA7BA3E5EAF1555FDB /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				DEVELOPMENT_TEAM = "";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				INFOPLIST_KEY_CFBundleDisplayName = "Pagination & Async Images";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages;
-				ENABLE_PREVIEWS = YES;
-				DEVELOPMENT_ASSET_PATHS = "\"PaginationAndAsyncImages/Preview Content\"";
-			};
-			name = Release;
-		};
 		022EADB06A1749342E3BD467 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages.PaginationAndAsyncImagesTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				DEVELOPMENT_TEAM = "";
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages.PaginationAndAsyncImagesTests;
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PaginationAndAsyncImages.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PaginationAndAsyncImages";
 			};
 			name = Debug;
-		};
-		7F8C1A6D4FCD8CD404AE77FA /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				DEVELOPMENT_TEAM = "";
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages.PaginationAndAsyncImagesTests;
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PaginationAndAsyncImages.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PaginationAndAsyncImages";
-			};
-			name = Release;
-		};
-		FC048B42A9B06CA3B73D6F74 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				DEVELOPMENT_TEAM = "";
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages.PaginationAndAsyncImagesUITests;
-				TEST_TARGET_NAME = PaginationAndAsyncImages;
-			};
-			name = Debug;
-		};
-		92B66D57A3B57FB321A6C4BE /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				DEVELOPMENT_TEAM = "";
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages.PaginationAndAsyncImagesUITests;
-				TEST_TARGET_NAME = PaginationAndAsyncImages;
-			};
-			name = Release;
 		};
 		5B97B5A2CBBEBE098976E4EF /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -427,10 +319,19 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = .gitkeep;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
 				GCC_WARN_UNDECLARED_SELECTOR = YES;
@@ -439,20 +340,89 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MTL_FAST_MATH = YES;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 6.0;
-				DEBUG_INFORMATION_FORMAT = dwarf;
-				ENABLE_TESTABILITY = YES;
-				GCC_DYNAMIC_NO_PIC = NO;
-				GCC_OPTIMIZATION_LEVEL = 0;
-				GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1", "$(inherited)");
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
+		};
+		6A674FCA7BA3E5EAF1555FDB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"PaginationAndAsyncImages/Preview Content\"";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Pagination & Async Images";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7F8C1A6D4FCD8CD404AE77FA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages.PaginationAndAsyncImagesTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PaginationAndAsyncImages.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PaginationAndAsyncImages";
+			};
+			name = Release;
+		};
+		92B66D57A3B57FB321A6C4BE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages.PaginationAndAsyncImagesUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = PaginationAndAsyncImages;
+			};
+			name = Release;
 		};
 		DA5E79471766A44AD05C743F /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -483,8 +453,11 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = .gitkeep;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -495,29 +468,70 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
-				SWIFT_VERSION = 6.0;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				MTL_ENABLE_DEBUG_INFO = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
+		DD801CE0307B24CCE3CDD281 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"PaginationAndAsyncImages/Preview Content\"";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Pagination & Async Images";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FC048B42A9B06CA3B73D6F74 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dsprogramming.paginationandasyncimages.PaginationAndAsyncImagesUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = PaginationAndAsyncImages;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		9A122470CEAED0C7283D2653 /* Build configuration list for PBXNativeTarget "PaginationAndAsyncImages" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				DD801CE0307B24CCE3CDD281 /* Debug */,
-				6A674FCA7BA3E5EAF1555FDB /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		3374578091FF6B52CFC99FCF /* Build configuration list for PBXNativeTarget "PaginationAndAsyncImagesTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -545,8 +559,16 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		9A122470CEAED0C7283D2653 /* Build configuration list for PBXNativeTarget "PaginationAndAsyncImages" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD801CE0307B24CCE3CDD281 /* Debug */,
+				6A674FCA7BA3E5EAF1555FDB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
-
 	};
 	rootObject = 891BA9FFB13975472FED2863 /* Project object */;
 }
