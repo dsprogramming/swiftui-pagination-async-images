@@ -104,11 +104,16 @@ Three things fall out of that one line, and it is worth being explicit about eac
 ## 4. Loading
 
 ```swift
-private func load(page: Int, replacingAll: Bool) {
-    state = (items.isEmpty && !replacingAll) ? .loadingFirst : .loadingNext
+private func load(
+    page: Int,
+    replacingAll: Bool,
+    isRefresh: Bool,
+    priority: TaskPriority
+) {
+    state = isRefresh || !replacingAll ? .loadingNext : .loadingFirst
 
     let generation = self.generation
-    loadTask = Task(priority: replacingAll ? .userInitiated : .utility) { [service] in
+    loadTask = Task(priority: priority) { [service] in
         do {
             let result = try await service.characters(page: page)
             guard generation == self.generation else { return }      // BR-8
@@ -169,9 +174,12 @@ The image cache is untouched because refreshing the *list* says nothing about th
 ```swift
 func retry() {
     switch state {
-    case .failedFirst, .failedNext:
+    case .failedFirst:
         guard let page = nextPage else { return }
-        load(page: page, replacingAll: false)
+        load(page: page, replacingAll: true, isRefresh: false, priority: .userInitiated)
+    case .failedNext:
+        guard let page = nextPage else { return }
+        load(page: page, replacingAll: false, isRefresh: false, priority: .utility)
     case .loadingFirst, .loaded, .loadingNext, .endOfFeed:
         break
     }
@@ -180,7 +188,7 @@ func retry() {
 
 The `switch` is exhaustive with no `default`, so adding a state to the enum becomes a compile error here rather than a silently unhandled case.
 
-Both failure states retry the same way: re-request `nextPage`, which — because the cursor advances only on success — is still the page that failed ([BR-6](01-Specification.md#4-behaviour-rules)).
+Both failure states re-request `nextPage`, which — because the cursor advances only on success — is still the page that failed ([BR-6](01-Specification.md#4-behaviour-rules)). A first-page retry replaces the empty feed and restores `.loadingFirst`; a later-page retry appends and restores `.loadingNext`.
 
 No automatic retry, no backoff, no attempt counter.
 Automatic retry would put a timing dimension into every test that touches a failure, and it hides from the user the one piece of information they can act on: that the network is not working.

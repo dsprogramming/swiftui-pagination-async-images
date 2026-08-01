@@ -104,6 +104,116 @@ struct CharacterListViewModelTests {
         #expect(await service.requestedPages == [1])
     }
 
+    @Test("a first-page failure enters the full-screen failure state")
+    func firstPageFailureEntersFailedFirstState() async {
+        let service = FakeCharacterService()
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .failure(.transport(URLError(.notConnectedToInternet))))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let stateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await stateChange.wait()
+
+        #expect(viewModel.items.isEmpty)
+        #expect(isOfflineFirstPageFailure(viewModel.state))
+    }
+
+    @Test("a later-page failure preserves loaded items and ignores the trigger")
+    func laterPageFailurePreservesItemsAndIgnoresTrigger() async {
+        let service = FakeCharacterService()
+        let initialItems = characters(count: 3)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
+        await service.stub(page: 2, with: .suspend)
+        await service.stub(page: 2, with: .failure(.unacceptableStatus(500)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await firstPageStateChange.wait()
+        viewModel.loadNextPageIfNeeded()
+        await service.waitForRequest(page: 2)
+        let failureStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 2)
+        await failureStateChange.wait()
+        viewModel.loadNextPageIfNeeded()
+
+        #expect(viewModel.items.map(\.id) == initialItems.map(\.id))
+        #expect(isFailedNext(viewModel.state))
+        #expect(await service.requestedPages == [1, 2])
+    }
+
+    @Test("retrying a first-page failure requests page 1 and returns to loading first")
+    func retryFirstPageFailureRequestsFirstPage() async {
+        let service = FakeCharacterService()
+        let expectedItems = characters(count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .failure(.unacceptableStatus(500)))
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: expectedItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let failureStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await failureStateChange.wait()
+        viewModel.retry()
+        await service.waitForRequest(page: 1, count: 2)
+
+        #expect(isLoadingFirst(viewModel.state))
+
+        let successStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await successStateChange.wait()
+
+        #expect(await service.requestedPages == [1, 1])
+        #expect(viewModel.items.map(\.id) == expectedItems.map(\.id))
+        #expect(isLoaded(viewModel.state))
+    }
+
+    @Test("retrying a later-page failure requests the same page and appends its result")
+    func retryLaterPageFailureRequestsSamePage() async {
+        let service = FakeCharacterService()
+        let initialItems = characters(count: 2)
+        let retriedItems = characters(startingAt: 3, count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 4)))
+        await service.stub(page: 4, with: .suspend)
+        await service.stub(page: 4, with: .failure(.unacceptableStatus(500)))
+        await service.stub(page: 4, with: .suspend)
+        await service.stub(page: 4, with: .page(page(items: retriedItems, nextPage: 5)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await firstPageStateChange.wait()
+        viewModel.loadNextPageIfNeeded()
+        await service.waitForRequest(page: 4)
+        let failureStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 4)
+        await failureStateChange.wait()
+        viewModel.retry()
+        await service.waitForRequest(page: 4, count: 2)
+
+        #expect(isLoadingNext(viewModel.state))
+
+        let successStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 4)
+        await successStateChange.wait()
+
+        #expect(await service.requestedPages == [1, 4, 4])
+        #expect(viewModel.items.map(\.id) == (initialItems + retriedItems).map(\.id))
+        #expect(isLoaded(viewModel.state))
+    }
+
     @Test("a page released after refresh is discarded")
     func stalePageReleasedAfterRefreshIsDiscarded() async {
         let service = FakeCharacterService()
@@ -352,5 +462,19 @@ struct CharacterListViewModelTests {
             return true
         }
         return false
+    }
+
+    private func isLoadingFirst(_ state: CharacterListState) -> Bool {
+        if case .loadingFirst = state {
+            return true
+        }
+        return false
+    }
+
+    private func isOfflineFirstPageFailure(_ state: CharacterListState) -> Bool {
+        guard case let .failedFirst(.transport(error)) = state else {
+            return false
+        }
+        return error.code == .notConnectedToInternet
     }
 }

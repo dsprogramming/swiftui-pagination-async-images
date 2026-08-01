@@ -191,11 +191,11 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Goal:** two error slots, manual retry, no auto-retry loop.
 
-- [ ] `.failedFirst` when `items` is empty, `.failedNext` otherwise ([BR-5](01-Specification.md#4-behaviour-rules)).
-- [ ] `retry()` as an exhaustive `switch` with no `default`.
-- [ ] Retry re-requests `nextPage` — the page that failed.
-- [ ] `catch is CancellationError` before `catch let error as APIError`.
-- [ ] Tests: the failure-and-retry table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
+- [x] `.failedFirst` when `items` is empty, `.failedNext` otherwise ([BR-5](01-Specification.md#4-behaviour-rules)).
+- [x] `retry()` as an exhaustive `switch` with no `default`.
+- [x] Retry re-requests `nextPage` — the page that failed.
+- [x] `catch is CancellationError` before `catch let error as APIError`.
+- [x] Tests: the failure-and-retry table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
 
 **Discharges:** [BR-2, BR-5, BR-6](01-Specification.md#4-behaviour-rules).
 

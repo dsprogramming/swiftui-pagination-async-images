@@ -32,6 +32,23 @@ final class CharacterListViewModel {
         load(page: page, replacingAll: false, isRefresh: false, priority: .utility)
     }
 
+    func retry() {
+        switch state {
+        case .failedFirst:
+            guard let page = nextPage else {
+                return
+            }
+            load(page: page, replacingAll: true, isRefresh: false, priority: .userInitiated)
+        case .failedNext:
+            guard let page = nextPage else {
+                return
+            }
+            load(page: page, replacingAll: false, isRefresh: false, priority: .utility)
+        case .loadingFirst, .loaded, .loadingNext, .endOfFeed:
+            break
+        }
+    }
+
     /// Replaces the feed while retaining existing rows until the refreshed first page completes.
     func refresh() async {
         loadTask?.cancel()
@@ -59,10 +76,10 @@ final class CharacterListViewModel {
             } catch is CancellationError {
                 return
             } catch let error as APIError {
-                guard loadGeneration == self.generation, isRefresh else {
+                guard loadGeneration == self.generation else {
                     return
                 }
-                state = .failedNext(error)
+                state = items.isEmpty ? .failedFirst(error) : .failedNext(error)
             } catch {
                 return
             }
