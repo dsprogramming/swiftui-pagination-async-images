@@ -122,7 +122,7 @@ Deriving "is there more" from `currentPage < totalPages` would be a second sourc
 
 ```swift
 protocol CharacterService: Sendable {
-    func characters(page: Int) async throws(APIError) -> Page<Character>
+    func characters(page: Int) async throws -> Page<Character>
 }
 ```
 
@@ -130,8 +130,11 @@ One method.
 It is a `protocol` for exactly one reason: so the tests above the network can substitute a fake ([06-Testing, section 2](06-Testing.md#2-the-two-seams)).
 It is `Sendable` and `nonisolated` so that nothing about it drags work onto the main actor.
 
-Typed throws are used because the error set is finite and known.
-The view model handles `APIError` exhaustively, with no `default` branch — so adding a case to `APIError` becomes a compile error at every site that must decide what to show.
+The recoverable failures are the finite `APIError` set, and the view model handles that
+set exhaustively, with no `default` branch — so adding a case becomes a compile error at
+every site that must decide what to show. The method itself uses untyped `throws` because
+it must also preserve `CancellationError`; cancellation is control flow, not an API
+failure. This is recorded in [ADR-16](03-Architecture.md#adr-16--character-service-preserves-cancellation).
 
 ## 8. `APIError`
 

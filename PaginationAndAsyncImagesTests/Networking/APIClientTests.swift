@@ -2,8 +2,9 @@ import Foundation
 import Testing
 @testable import PaginationAndAsyncImages
 
-@Suite("APIClient", .serialized)
-struct APIClientTests {
+extension NetworkBoundaryTests {
+    @Suite("APIClient")
+    struct APIClientTests {
     @Test("a successful response decodes its payload")
     func successfulResponseDecodesPayload() async throws {
         let url = try requestURL(path: "success")
@@ -133,5 +134,6 @@ struct APIClientTests {
 
     private struct Payload: Decodable, Sendable {
         let value: String
+    }
     }
 }

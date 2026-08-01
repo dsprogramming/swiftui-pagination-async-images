@@ -137,10 +137,10 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `Characters/Service/CharacterService.swift`, `RemoteCharacterService.swift`.
 
-- [ ] The one-method protocol, `Sendable`, typed throws.
-- [ ] `RemoteCharacterService` composing `APIClient` and the mapping from step 1.
-- [ ] Register it on an ephemeral `URLSessionConfiguration`.
-- [ ] Tests: the rest of [06-Testing, section 5](06-Testing.md#5-api-layer-test-cases).
+- [x] The one-method protocol, `Sendable`, preserving `CancellationError` alongside `APIError` ([ADR-16](03-Architecture.md#adr-16--character-service-preserves-cancellation)).
+- [x] `RemoteCharacterService` composing `APIClient` and the mapping from step 1.
+- [x] Register it on an ephemeral `URLSessionConfiguration`.
+- [x] Tests: the rest of [06-Testing, section 5](06-Testing.md#5-api-layer-test-cases).
 
 **Criterion:** every status, transport and cursor case in the section-5 table is green, with no network access.
 

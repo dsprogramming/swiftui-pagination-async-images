@@ -322,3 +322,14 @@ That is the only exception, it is app-wide by nature, and it is still constructe
 The API client's status, transport, and cancellation contracts need a real `URLSession` backed by this seam to be tested before the client becomes a dependency of the character service. Deferring the stub would force step 2 to either lack required tests or duplicate a disposable test transport.
 
 The stub retains all three planned capabilities — request counting, gated responses, and `stopLoading()` recording — so image-loader tests can use the same deterministic seam later without changing its contract. Step 3 only registers and consumes the already-established seam.
+
+### ADR-16 — `CharacterService` preserves cancellation
+
+`CharacterService.characters(page:)` uses untyped `throws`, despite its recoverable
+failure set being `APIError`.
+
+Swift typed throws can express only one error type. Declaring `throws(APIError)` would
+therefore require cancellation to be wrapped in `APIError`, contradicting the contract
+that `CancellationError` remains control flow and never reaches an error slot. The
+service instead propagates `APIError` for recoverable failures and `CancellationError`
+unchanged. Consumers catch cancellation first, then handle `APIError` exhaustively.
