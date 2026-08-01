@@ -154,12 +154,12 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `Characters/List/CharacterListState.swift`, `CharacterListViewModel.swift`. `TestSupport/FakeCharacterService.swift`.
 
-- [ ] `CharacterListState` as one enum ([03-Architecture, section 6](03-Architecture.md#6-presentation)).
-- [ ] The view model's state from [04-Pagination, section 1](04-Pagination.md#1-the-state). No `hasMore`, no `currentPage`.
-- [ ] `loadNextPageIfNeeded()` with the guard from [04-Pagination, section 3](04-Pagination.md#3-the-trigger-and-the-guard).
-- [ ] `nextPage` advances **only on success**.
-- [ ] `FakeCharacterService`: programmable per page, records requested pages in order.
-- [ ] Tests: the sequencing table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
+- [x] `CharacterListState` as one enum ([03-Architecture, section 6](03-Architecture.md#6-presentation)).
+- [x] The view model's state from [04-Pagination, section 1](04-Pagination.md#1-the-state). No `hasMore`, no `currentPage`.
+- [x] `loadNextPageIfNeeded()` with the guard from [04-Pagination, section 3](04-Pagination.md#3-the-trigger-and-the-guard).
+- [x] `nextPage` advances **only on success**.
+- [x] `FakeCharacterService`: programmable per page, records requested pages in order.
+- [x] Tests: the sequencing table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
 
 **Discharges:** [BR-1, BR-2, BR-4](01-Specification.md#4-behaviour-rules).
 
