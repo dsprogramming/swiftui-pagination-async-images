@@ -30,7 +30,15 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     static func waitForRequest(for url: URL) async {
-        await store.waitForRequest(for: url)
+        await store.waitForRequestCount(1, for: url)
+    }
+
+    static func waitForRequestCount(_ count: Int, for url: URL) async {
+        await store.waitForRequestCount(count, for: url)
+    }
+
+    static func waitForStopLoadingCount(_ count: Int, for url: URL) async {
+        await store.waitForStopLoadingCount(count, for: url)
     }
 
     static func releaseResponse(for url: URL) async {
@@ -107,10 +115,16 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
 }
 
 private final class StubURLProtocolStore: @unchecked Sendable {
+    private struct CountWaiter {
+        let count: Int
+        let continuation: CheckedContinuation<Void, Never>
+    }
+
     private struct Route {
         var delivery: StubURLProtocol.Delivery
         var waitingProtocols: [ObjectIdentifier: StubURLProtocol] = [:]
-        var requestWaiters: [CheckedContinuation<Void, Never>] = []
+        var requestWaiters: [CountWaiter] = []
+        var stopLoadingWaiters: [CountWaiter] = []
         var requestCount = 0
         var stoppedProtocolIDs: Set<ObjectIdentifier> = []
     }
@@ -142,12 +156,12 @@ private final class StubURLProtocolStore: @unchecked Sendable {
         return routes[url]?.stoppedProtocolIDs.count ?? 0
     }
 
-    func waitForRequest(for url: URL) async {
+    func waitForRequestCount(_ count: Int, for url: URL) async {
         await withCheckedContinuation { continuation in
             lock.lock()
             defer { lock.unlock() }
 
-            if routes[url]?.requestCount ?? 0 > 0 {
+            if routes[url]?.requestCount ?? 0 >= count {
                 continuation.resume()
                 return
             }
@@ -157,7 +171,31 @@ private final class StubURLProtocolStore: @unchecked Sendable {
                 return
             }
 
-            route.requestWaiters.append(continuation)
+            route.requestWaiters.append(
+                CountWaiter(count: count, continuation: continuation)
+            )
+            routes[url] = route
+        }
+    }
+
+    func waitForStopLoadingCount(_ count: Int, for url: URL) async {
+        await withCheckedContinuation { continuation in
+            lock.lock()
+            defer { lock.unlock() }
+
+            if routes[url]?.stoppedProtocolIDs.count ?? 0 >= count {
+                continuation.resume()
+                return
+            }
+
+            guard var route = routes[url] else {
+                continuation.resume()
+                return
+            }
+
+            route.stopLoadingWaiters.append(
+                CountWaiter(count: count, continuation: continuation)
+            )
             routes[url] = route
         }
     }
@@ -175,7 +213,9 @@ private final class StubURLProtocolStore: @unchecked Sendable {
 
         route.requestCount += 1
         requestWaiters = route.requestWaiters
-        route.requestWaiters.removeAll()
+            .filter { $0.count <= route.requestCount }
+            .map(\.continuation)
+        route.requestWaiters.removeAll { $0.count <= route.requestCount }
 
         switch route.delivery {
         case let .immediate(configuredResponse):
@@ -223,15 +263,32 @@ private final class StubURLProtocolStore: @unchecked Sendable {
     }
 
     func stop(_ protocolInstance: StubURLProtocol, for url: URL) {
+        let stopLoadingWaiters: [CheckedContinuation<Void, Never>]
+
         lock.lock()
-        defer { lock.unlock() }
         guard var route = routes[url] else {
+            lock.unlock()
             return
         }
 
         let identifier = ObjectIdentifier(protocolInstance)
-        route.waitingProtocols[identifier] = nil
+        guard route.waitingProtocols.removeValue(forKey: identifier) != nil else {
+            lock.unlock()
+            return
+        }
+
         route.stoppedProtocolIDs.insert(identifier)
+        stopLoadingWaiters = route.stopLoadingWaiters
+            .filter { $0.count <= route.stoppedProtocolIDs.count }
+            .map(\.continuation)
+        route.stopLoadingWaiters.removeAll {
+            $0.count <= route.stoppedProtocolIDs.count
+        }
         routes[url] = route
+        lock.unlock()
+
+        for waiter in stopLoadingWaiters {
+            waiter.resume()
+        }
     }
 }

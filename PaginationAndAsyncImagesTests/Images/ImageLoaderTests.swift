@@ -125,6 +125,198 @@ extension NetworkBoundaryTests {
             #expect(await StubURLProtocol.requestCount(for: url) == 2)
         }
 
+        @Test("the last observer cancelling stops the download without caching it")
+        func lastObserverCancellationStopsDownloadWithoutCaching() async throws {
+            let url = try makeURL(path: "last-observer.png")
+            let cache = ImageMemoryCache()
+            await prepareStub(
+                .gated(.http(statusCode: 200, body: try makeImageData())),
+                for: url
+            )
+            let loader = makeLoader(cache: cache)
+            let task = Task {
+                try await loader.image(for: url)
+            }
+
+            await StubURLProtocol.waitForRequest(for: url)
+            task.cancel()
+            await StubURLProtocol.waitForStopLoadingCount(1, for: url)
+
+            await #expect(throws: CancellationError.self) {
+                _ = try await task.value
+            }
+            #expect(await StubURLProtocol.stopLoadingCount(for: url) == 1)
+            #expect(cache[CacheKey(url)] == nil)
+        }
+
+        @Test("one of two observers cancelling keeps the shared download alive")
+        func oneOfTwoObserversCancellingKeepsDownloadAlive() async throws {
+            let url = try makeURL(path: "one-of-two.png")
+            await prepareStub(
+                .gated(.http(statusCode: 200, body: try makeImageData())),
+                for: url
+            )
+            let loader = makeLoader()
+            let cancelledTask = Task {
+                try await loader.image(for: url)
+            }
+            let survivingTask = Task {
+                try await loader.image(for: url)
+            }
+
+            await StubURLProtocol.waitForRequest(for: url)
+            cancelledTask.cancel()
+            await StubURLProtocol.releaseResponse(for: url)
+
+            _ = try await survivingTask.value
+            await #expect(throws: CancellationError.self) {
+                _ = try await cancelledTask.value
+            }
+            #expect(await StubURLProtocol.requestCount(for: url) == 1)
+            #expect(await StubURLProtocol.stopLoadingCount(for: url) == 0)
+        }
+
+        @Test("both observers cancelling stops the shared download exactly once")
+        func bothObserversCancellingStopsDownloadOnce() async throws {
+            let url = try makeURL(path: "both-observers.png")
+            await prepareStub(
+                .gated(.http(statusCode: 200, body: try makeImageData())),
+                for: url
+            )
+            let loader = makeLoader()
+            let firstTask = Task {
+                try await loader.image(for: url)
+            }
+            let secondTask = Task {
+                try await loader.image(for: url)
+            }
+
+            await StubURLProtocol.waitForRequest(for: url)
+            firstTask.cancel()
+            secondTask.cancel()
+            await StubURLProtocol.waitForStopLoadingCount(1, for: url)
+
+            await #expect(throws: CancellationError.self) {
+                _ = try await firstTask.value
+            }
+            await #expect(throws: CancellationError.self) {
+                _ = try await secondTask.value
+            }
+            #expect(await StubURLProtocol.stopLoadingCount(for: url) == 1)
+        }
+
+        @Test("cancelling the last observer removes the in-flight entry")
+        func cancellationRemovesInFlightEntry() async throws {
+            let url = try makeURL(path: "removed-on-cancel.png")
+            await prepareStub(
+                .gated(.http(statusCode: 200, body: try makeImageData())),
+                for: url
+            )
+            let loader = makeLoader()
+            let cancelledTask = Task {
+                try await loader.image(for: url)
+            }
+
+            await StubURLProtocol.waitForRequest(for: url)
+            cancelledTask.cancel()
+            await StubURLProtocol.waitForStopLoadingCount(1, for: url)
+            await #expect(throws: CancellationError.self) {
+                _ = try await cancelledTask.value
+            }
+
+            let replacementTask = Task {
+                try await loader.image(for: url)
+            }
+            await StubURLProtocol.waitForRequestCount(2, for: url)
+            await StubURLProtocol.releaseResponse(for: url)
+
+            _ = try await replacementTask.value
+            #expect(await StubURLProtocol.requestCount(for: url) == 2)
+        }
+
+        @Test("a new observer after teardown starts a fresh download")
+        func newObserverAfterTeardownStartsFreshDownload() async throws {
+            let url = try makeURL(path: "fresh-after-teardown.png")
+            await prepareStub(
+                .gated(.http(statusCode: 200, body: try makeImageData())),
+                for: url
+            )
+            let loader = makeLoader()
+            let cancelledTask = Task {
+                try await loader.image(for: url)
+            }
+
+            await StubURLProtocol.waitForRequest(for: url)
+            cancelledTask.cancel()
+            await StubURLProtocol.waitForStopLoadingCount(1, for: url)
+
+            let freshTask = Task {
+                try await loader.image(for: url)
+            }
+            await StubURLProtocol.waitForRequestCount(2, for: url)
+            await StubURLProtocol.releaseResponse(for: url)
+
+            _ = try await freshTask.value
+            await #expect(throws: CancellationError.self) {
+                _ = try await cancelledTask.value
+            }
+            #expect(await StubURLProtocol.requestCount(for: url) == 2)
+        }
+
+        @Test("stale teardown cannot remove a newer in-flight entry")
+        func staleTeardownCannotRemoveNewerEntry() async throws {
+            let url = try makeURL(path: "identity-guard.png")
+            await prepareStub(
+                .gated(.http(statusCode: 200, body: try makeImageData())),
+                for: url
+            )
+            let loader = makeLoader()
+            let staleTask = Task {
+                try await loader.image(for: url)
+            }
+
+            await StubURLProtocol.waitForRequest(for: url)
+            staleTask.cancel()
+            await StubURLProtocol.waitForStopLoadingCount(1, for: url)
+
+            let currentTask = Task {
+                try await loader.image(for: url)
+            }
+            await StubURLProtocol.waitForRequestCount(2, for: url)
+            await #expect(throws: CancellationError.self) {
+                _ = try await staleTask.value
+            }
+            await StubURLProtocol.releaseResponse(for: url)
+
+            _ = try await currentTask.value
+            #expect(await StubURLProtocol.requestCount(for: url) == 2)
+        }
+
+        @Test("a cancelled caller throws even when another observer completes the download")
+        func cancelledCallerThrowsWhileSharedDownloadCompletes() async throws {
+            let url = try makeURL(path: "cancelled-caller.png")
+            await prepareStub(
+                .gated(.http(statusCode: 200, body: try makeImageData())),
+                for: url
+            )
+            let loader = makeLoader()
+            let cancelledTask = Task {
+                try await loader.image(for: url)
+            }
+            let survivingTask = Task {
+                try await loader.image(for: url)
+            }
+
+            await StubURLProtocol.waitForRequest(for: url)
+            cancelledTask.cancel()
+            await StubURLProtocol.releaseResponse(for: url)
+
+            _ = try await survivingTask.value
+            await #expect(throws: CancellationError.self) {
+                _ = try await cancelledTask.value
+            }
+        }
+
         @Test("undecodable image data fails without entering the cache")
         func undecodableDataFailsWithoutCaching() async throws {
             let url = try makeURL(path: "invalid.png")

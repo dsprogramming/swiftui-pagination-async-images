@@ -100,10 +100,17 @@ func image(for url: URL) async throws -> UIImage {
 
     let (id, task) = retain(key: key, url: url)
 
-    let image = try await withTaskCancellationHandler {
-        try await task.value
-    } onCancel: {
-        Task { await self.release(key: key, id: id) }
+    let image: UIImage
+    do {
+        image = try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            Task { await self.release(key: key, id: id) }
+        }
+    } catch is CancellationError {
+        throw CancellationError()
+    } catch let error as URLError where error.code == .cancelled && Task.isCancelled {
+        throw CancellationError()
     }
 
     try Task.checkCancellation()
@@ -113,6 +120,11 @@ func image(for url: URL) async throws -> UIImage {
 
 `onCancel` is a synchronous, non-isolated `@Sendable` closure, so it cannot touch actor state directly — hence the unstructured `Task` to hop back in.
 This is the standard shape and it is unavoidable, not a shortcut.
+
+`URLSession` can report cancellation as either `CancellationError` or
+`URLError.cancelled`, including when a custom `URLProtocol` is installed. The second
+`catch` normalises that transport spelling only when the caller task is actually
+cancelled, preserving `CancellationError` as control flow for the view.
 
 The `Task.checkCancellation()` **after** the await is there for a case that is easy to miss: if a caller is cancelled while another observer keeps the download alive, this caller's `await task.value` does not throw — it simply resumes late, when the shared task finishes. Without the explicit check, a view that was torn down thirty seconds ago would resolve with an image. The caller stays suspended until then either way, which costs one continuation and nothing else.
 
@@ -166,8 +178,11 @@ private func release(key: CacheKey, id: UUID) {
 }
 
 private func complete(key: CacheKey, id: UUID, image: UIImage) {
+    guard inflight[key]?.id == id else {
+        logger.error("An image download finished after its last observer left.")
+        return
+    }
     cache[key] = image
-    guard inflight[key]?.id == id else { return }
     inflight[key] = nil
 }
 
@@ -182,6 +197,10 @@ Two correctness conditions, both from [ADR-07](03-Architecture.md#adr-07--refere
 **Removal and cancellation happen in one isolated step.** There is no `await` between `inflight[key] = nil` and `entry.task.cancel()`, so no new observer can join an entry that is on its way out. A `retain` arriving afterwards finds an empty slot and starts a fresh download — which is correct, if slightly wasteful, and is the only outcome that is not a bug.
 
 **The identity check is what makes that safe.** Consider: the last observer of download A releases, A is cancelled and removed. Before A's task body notices, a new observer arrives and `retain` files download B under the same key. A's body then finishes throwing `CancellationError` and calls `discard(key:id:)`. Without `entry.id == id`, that call would delete B — and B's observer would wait forever on a task nobody is tracking, while every subsequent request started yet another download.
+
+`complete` performs the same identity check before writing to the cache. A download that
+ignores cancellation must neither remove a newer entry nor populate the cache after its
+last observer has gone.
 
 That race is not exotic. It is one scroll flick.
 
@@ -205,8 +224,9 @@ nonisolated private static func download(_ url: URL, session: URLSession) async 
 ```
 
 `ImageLoadError` distinguishes a non-HTTP response, an unacceptable HTTP status (retaining
-its status code), and bytes that cannot be decoded as an image. Transport errors and
-`CancellationError` propagate unchanged from `URLSession`.
+its status code), and bytes that cannot be decoded as an image. Transport errors propagate
+unchanged from `URLSession`; the public call normalises URLSession's two cancellation
+spellings to `CancellationError` as described in [section 4](#the-public-call).
 
 `byPreparingForDisplay()` forces the decode **now**, off the main thread.
 Without it, `UIImage(data:)` keeps the compressed bytes and decodes lazily at draw time — on the main thread, during a scroll, for every row. That is the single most common cause of stutter in a list of remote images, and it looks like a rendering problem rather than a threading one.

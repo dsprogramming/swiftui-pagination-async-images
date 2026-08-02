@@ -110,6 +110,7 @@ extension NetworkBoundaryTests {
 
         await StubURLProtocol.waitForRequest(for: url)
         task.cancel()
+        await StubURLProtocol.waitForStopLoadingCount(1, for: url)
         await StubURLProtocol.releaseResponse(for: url)
 
         await #expect(throws: CancellationError.self) {

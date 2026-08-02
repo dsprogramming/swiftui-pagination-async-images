@@ -272,13 +272,13 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Goal:** the hardest correctness property in the project ([ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation)).
 
-- [ ] `observers` on `Entry`; `retain` increments, `release` decrements.
-- [ ] `withTaskCancellationHandler` in `image(for:)`, with `onCancel` hopping back onto the actor to release.
-- [ ] Reaching zero: remove **and** cancel within one isolated step, with no `await` between them.
-- [ ] `Task.checkCancellation()` after the await, so a cancelled caller does not resolve with an image thirty seconds later.
-- [ ] The identity guard verified against the teardown race described in [05-Image-Loading, section 4](05-Image-Loading.md#4-reference-counted-cancellation).
-- [ ] Log line for "download finished with no observers" — an assertion in disguise; it should never fire.
-- [ ] Tests: every remaining row of [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
+- [x] `observers` on `Entry`; `retain` increments, `release` decrements.
+- [x] `withTaskCancellationHandler` in `image(for:)`, with `onCancel` hopping back onto the actor to release.
+- [x] Reaching zero: remove **and** cancel within one isolated step, with no `await` between them.
+- [x] `Task.checkCancellation()` after the await, so a cancelled caller does not resolve with an image thirty seconds later.
+- [x] The identity guard verified against the teardown race described in [05-Image-Loading, section 4](05-Image-Loading.md#4-reference-counted-cancellation).
+- [x] Log line for "download finished with no observers" — an assertion in disguise; it should never fire.
+- [x] Tests: every remaining row of [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
 
 **Discharges:** [BR-11](01-Specification.md#4-behaviour-rules).
 

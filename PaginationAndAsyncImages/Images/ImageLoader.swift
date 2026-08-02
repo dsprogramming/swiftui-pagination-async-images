@@ -1,12 +1,22 @@
 import Foundation
+import OSLog
 import UIKit
 
-/// Loads and decodes remote images while sharing one unstructured download per cache key.
+/// Loads remote images through one shared task per cache key.
+///
+/// Each caller retains the shared task as an observer. Cancelling a caller releases its
+/// observation, and the loader cancels the download only when the final observer leaves.
 actor ImageLoader {
     private struct Entry {
         let id: UUID
         let task: Task<UIImage, any Error>
+        var observers: Int
     }
+
+    private static let logger = Logger(
+        subsystem: "com.dsprogramming.paginationandasyncimages",
+        category: "images"
+    )
 
     private let session: URLSession
     private let cache: ImageMemoryCache
@@ -20,16 +30,33 @@ actor ImageLoader {
         self.cache = cache
     }
 
-    /// Returns a cached image or joins the shared, caller-independent task for its URL.
-    /// The shared task is deliberately unstructured so one caller's cancellation cannot
-    /// implicitly cancel work awaited by another caller.
+    /// Returns a cached image or observes the shared, caller-independent task for its URL.
+    /// The shared task is deliberately unstructured so cancellation is governed by the
+    /// entry's observer count rather than inherited from whichever caller arrived first.
     func image(for url: URL) async throws -> UIImage {
         let key = CacheKey(url)
         if let cachedImage = cache[key] {
             return cachedImage
         }
 
-        return try await retain(key: key, url: url).task.value
+        let entry = retain(key: key, url: url)
+        let image: UIImage
+        do {
+            image = try await withTaskCancellationHandler {
+                try await entry.task.value
+            } onCancel: {
+                Task {
+                    await self.release(key: key, id: entry.id)
+                }
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled && Task.isCancelled {
+            throw CancellationError()
+        }
+
+        try Task.checkCancellation()
+        return image
     }
 
     nonisolated func cachedImage(for url: URL) -> UIImage? {
@@ -39,7 +66,9 @@ actor ImageLoader {
     /// Creating the task before inserting its entry is safe because this actor-isolated
     /// method has no suspension point where the task's completion could interleave.
     private func retain(key: CacheKey, url: URL) -> Entry {
-        if let entry = inFlight[key] {
+        if var entry = inFlight[key] {
+            entry.observers += 1
+            inFlight[key] = entry
             return entry
         }
 
@@ -54,17 +83,35 @@ actor ImageLoader {
                 throw error
             }
         }
-        let entry = Entry(id: id, task: task)
+        let entry = Entry(id: id, task: task, observers: 1)
         inFlight[key] = entry
         return entry
     }
 
-    private func complete(key: CacheKey, id: UUID, image: UIImage) {
-        cache[key] = image
-        guard inFlight[key]?.id == id else {
+    /// Removal and cancellation intentionally share one actor-isolated operation so a
+    /// new observer can never retain a task after it has been selected for cancellation.
+    private func release(key: CacheKey, id: UUID) {
+        guard var entry = inFlight[key], entry.id == id else {
             return
         }
 
+        entry.observers -= 1
+        guard entry.observers == 0 else {
+            inFlight[key] = entry
+            return
+        }
+
+        inFlight[key] = nil
+        entry.task.cancel()
+    }
+
+    private func complete(key: CacheKey, id: UUID, image: UIImage) {
+        guard inFlight[key]?.id == id else {
+            Self.logger.error("An image download finished after its last observer left.")
+            return
+        }
+
+        cache[key] = image
         inFlight[key] = nil
     }
 
