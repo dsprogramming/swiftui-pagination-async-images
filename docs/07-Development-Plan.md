@@ -296,13 +296,13 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `Images/RemoteImage.swift`, environment key for the loader.
 
-- [ ] `.task(id: url)` — the whole cancellation story on this side.
-- [ ] The synchronous cache peek, and `animated: false` on that path.
-- [ ] Fade-in only for images that actually came off the network.
-- [ ] `catch is CancellationError` leaves the phase alone.
-- [ ] Placeholder is a fixed-size shape, not a `ProgressView`.
-- [ ] `@Entry` environment value; `ImageLoader` constructed in `CompositionRoot`.
-- [ ] Wire it into `CharacterRow`.
+- [x] `.task(id: url)` — the whole cancellation story on this side.
+- [x] The synchronous cache peek, and `animated: false` on that path.
+- [x] Fade-in only for images that actually came off the network.
+- [x] `catch is CancellationError` leaves the phase alone.
+- [x] Placeholder is a fixed-size shape, not a `ProgressView`.
+- [x] `@Entry` environment value; `ImageLoader` constructed in `CompositionRoot`.
+- [x] Wire it into `CharacterRow`.
 
 **Discharges:** [BR-13](01-Specification.md#4-behaviour-rules) — the row now shows a real remote image, and it is not an `AsyncImage`.
 

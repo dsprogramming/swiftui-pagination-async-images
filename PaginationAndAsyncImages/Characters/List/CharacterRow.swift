@@ -5,10 +5,9 @@ struct CharacterRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "person.crop.circle")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+            RemoteImage(url: character.imageURL)
                 .frame(width: 56, height: 56)
+                .clipShape(.rect(cornerRadius: 8))
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(character.name)
