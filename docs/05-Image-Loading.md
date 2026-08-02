@@ -193,16 +193,20 @@ Under this design that should never happen — the download is cancelled instead
 ## 5. Download and decode
 
 ```swift
-private static func download(_ url: URL, session: URLSession) async throws -> UIImage {
+nonisolated private static func download(_ url: URL, session: URLSession) async throws -> UIImage {
     let (data, response) = try await session.data(from: url)
     try validate(response)
     try Task.checkCancellation()
-    guard let image = UIImage(data: data)?.byPreparingForDisplay() else {
+    guard let image = await UIImage(data: data)?.byPreparingForDisplay() else {
         throw ImageLoadError.undecodable
     }
     return image
 }
 ```
+
+`ImageLoadError` distinguishes a non-HTTP response, an unacceptable HTTP status (retaining
+its status code), and bytes that cannot be decoded as an image. Transport errors and
+`CancellationError` propagate unchanged from `URLSession`.
 
 `byPreparingForDisplay()` forces the decode **now**, off the main thread.
 Without it, `UIImage(data:)` keeps the compressed bytes and decodes lazily at draw time — on the main thread, during a scroll, for every row. That is the single most common cause of stutter in a list of remote images, and it looks like a rendering problem rather than a threading one.

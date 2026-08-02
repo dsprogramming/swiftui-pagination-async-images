@@ -252,13 +252,13 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `Images/ImageLoader.swift`, `ImageLoadError.swift`.
 
-- [ ] The actor, the in-flight table, `retain` joining an existing entry.
-- [ ] `complete` / `discard` removing the entry, with the identity check already in place.
-- [ ] Download and decode as a `nonisolated static` function — actor isolation is not held across the download.
-- [ ] `byPreparingForDisplay()`, off the main thread, with a docstring on why.
-- [ ] `Task.checkCancellation()` between download and decode.
-- [ ] `nonisolated func cachedImage(for:)` for the synchronous peek step 11 needs.
-- [ ] Tests: the deduplication rows of [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
+- [x] The actor, the in-flight table, `retain` joining an existing entry.
+- [x] `complete` / `discard` removing the entry, with the identity check already in place.
+- [x] Download and decode as a `nonisolated static` function — actor isolation is not held across the download.
+- [x] `byPreparingForDisplay()`, off the main thread, with a docstring on why.
+- [x] `Task.checkCancellation()` between download and decode.
+- [x] `nonisolated func cachedImage(for:)` for the synchronous peek step 11 needs.
+- [x] Tests: the deduplication rows of [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
 
 **Discharges:** [BR-10](01-Specification.md#4-behaviour-rules).
 
