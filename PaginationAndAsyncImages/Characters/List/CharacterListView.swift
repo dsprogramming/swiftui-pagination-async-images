@@ -13,9 +13,9 @@ struct CharacterListView: View {
                 case .loadingFirst:
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .failedFirst:
+                case let .failedFirst(error):
                     ErrorStateView(
-                        message: String(localized: "character-list.error.generic"),
+                        message: error.userFacingMessage,
                         retry: viewModel.retry
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -57,9 +57,9 @@ struct CharacterListView: View {
         switch viewModel.state {
         case .loadingNext:
             LoadingFooter()
-        case .failedNext:
+        case let .failedNext(error):
             ErrorStateView(
-                message: String(localized: "character-list.error.generic"),
+                message: error.userFacingMessage,
                 retry: viewModel.retry
             )
         case .loadingFirst, .loaded, .failedFirst, .endOfFeed:

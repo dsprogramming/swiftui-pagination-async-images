@@ -1,8 +1,14 @@
 import Observation
+import OSLog
 
 @MainActor
 @Observable
 final class CharacterListViewModel {
+    private static let logger = Logger(
+        subsystem: "com.dsprogramming.paginationandasyncimages",
+        category: "pagination"
+    )
+
     private(set) var items: [Character] = []
     private(set) var state: CharacterListState = .loadingFirst
 
@@ -79,6 +85,7 @@ final class CharacterListViewModel {
                 guard loadGeneration == self.generation else {
                     return
                 }
+                Self.logger.error("Character page request failed.")
                 state = items.isEmpty ? .failedFirst(error) : .failedNext(error)
             } catch {
                 return

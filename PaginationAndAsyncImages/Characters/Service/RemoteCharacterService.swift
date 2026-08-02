@@ -1,6 +1,12 @@
 import Foundation
+import OSLog
 
 nonisolated struct RemoteCharacterService: CharacterService, Sendable {
+    private static let logger = Logger(
+        subsystem: "com.dsprogramming.paginationandasyncimages",
+        category: "networking"
+    )
+
     private let client: APIClient
 
     init(client: APIClient) {
@@ -22,6 +28,7 @@ nonisolated struct RemoteCharacterService: CharacterService, Sendable {
         do {
             return try response.model()
         } catch let error {
+            Self.logger.error("Failed to map API response into a character page.")
             throw APIError.decoding(error)
         }
     }

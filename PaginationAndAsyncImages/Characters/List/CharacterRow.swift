@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 struct CharacterRow: View {
@@ -8,6 +9,7 @@ struct CharacterRow: View {
             RemoteImage(url: character.imageURL)
                 .frame(width: 56, height: 56)
                 .clipShape(.rect(cornerRadius: 8))
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(character.name)
@@ -21,6 +23,9 @@ struct CharacterRow: View {
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityIdentifier(accessibilityIdentifier)
     }
 
     private var statusTitle: String {
@@ -32,5 +37,19 @@ struct CharacterRow: View {
         case .unknown:
             String(localized: "character.status.unknown")
         }
+    }
+
+    var accessibilityLabel: String {
+        String(
+            format: String(localized: "character-row.accessibility-label"),
+            locale: .current,
+            character.name,
+            character.species,
+            statusTitle
+        )
+    }
+
+    var accessibilityIdentifier: String {
+        "character-row-\(character.id)"
     }
 }

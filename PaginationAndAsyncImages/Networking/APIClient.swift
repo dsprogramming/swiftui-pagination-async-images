@@ -1,6 +1,12 @@
 import Foundation
+import OSLog
 
 nonisolated struct APIClient: Sendable {
+    private static let logger = Logger(
+        subsystem: "com.dsprogramming.paginationandasyncimages",
+        category: "networking"
+    )
+
     private let baseURL: URL
     private let session: URLSession
 
@@ -53,8 +59,10 @@ nonisolated struct APIClient: Sendable {
         do {
             return try JSONDecoder().decode(responseType, from: data)
         } catch let error as DecodingError {
+            Self.logger.error("Failed to decode API response.")
             throw APIError.decoding(error)
         } catch {
+            Self.logger.error("Failed to decode API response.")
             throw APIError.decoding(
                 .dataCorrupted(
                     .init(

@@ -330,12 +330,12 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Goal:** the standards from [03-Architecture, section 8](03-Architecture.md#8-engineering-quality-standards), applied rather than aspired to.
 
-- [ ] Every displayed string moved into `Localizable.xcstrings`. Zero displayed literals in code.
-- [ ] Error copy by `APIError` case; the offline case gets its own wording ([BR-9](01-Specification.md#4-behaviour-rules)).
-- [ ] Row accessibility label combining name, species and status into one phrase; avatars `.accessibilityHidden(true)`.
-- [ ] `accessibilityIdentifier` on rows for the UI test.
-- [ ] `os.Logger`, one subsystem, categories `networking` / `images` / `pagination`.
-- [ ] Full pass at the largest dynamic type setting and in dark mode.
+- [x] Every displayed string moved into `Localizable.xcstrings`. Zero displayed literals in code.
+- [x] Error copy by `APIError` case; the offline case gets its own wording ([BR-9](01-Specification.md#4-behaviour-rules)).
+- [x] Row accessibility label combining name, species and status into one phrase; avatars `.accessibilityHidden(true)`.
+- [x] `accessibilityIdentifier` on rows for the UI test.
+- [x] `os.Logger`, one subsystem, categories `networking` / `images` / `pagination`.
+- [x] Full pass at the largest dynamic type setting and in dark mode.
 
 **Discharges:** [BR-9](01-Specification.md#4-behaviour-rules).
 
@@ -375,6 +375,7 @@ Debt that is not written down is debt that has been forgotten.
 | 8 | The launch-argument character service supplies one blank page only | The current UI smoke test proves offline launch but cannot validate feed pagination or accessible row content | Step 14, when the planned end-to-end UI scenario is added | Replace it with the multi-page fixture and assertions from step 14 | accepted temporarily |
 | 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | open |
 | 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | open, out of scope for v1 |
+| 11 | `APIError` in `Networking` maps itself to localized user-facing copy | The network boundary knows presentation concerns, so changing error copy requires editing a lower layer and the boundary cannot be reused independently of the UI | When the Favorites feature introduces a presentation mapping layer | Add a `ViewStateFactory` in the presentation layer; move `APIError` → error-copy mapping there alongside `Character` → view-state mapping and favorite state | open, planned with Favorites |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 
