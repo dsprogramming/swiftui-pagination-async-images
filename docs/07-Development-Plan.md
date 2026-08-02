@@ -232,11 +232,11 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `Images/CacheKey.swift`, `ImageMemoryCache.swift`.
 
-- [ ] `CacheKey` with the six normalisation rules from [05-Image-Loading, section 2](05-Image-Loading.md#2-cachekey). A distinct `Hashable, Sendable` type, not a `String`.
-- [ ] `ImageMemoryCache`: `countLimit = 100`, `totalCostLimit = 100 MB`, cost = `bytesPerRow * height`.
-- [ ] Memory-warning subscription calling `removeAllObjects()`.
-- [ ] `Sendable`, **not** an actor — [05-Image-Loading, section 1](05-Image-Loading.md#1-the-pieces).
-- [ ] Tests: the parameterised key table and the cache table in [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
+- [x] `CacheKey` with the six normalisation rules from [05-Image-Loading, section 2](05-Image-Loading.md#2-cachekey). A distinct `Hashable, Sendable` type, not a `String`.
+- [x] `ImageMemoryCache`: `countLimit = 100`, `totalCostLimit = 100 MB`, cost = `bytesPerRow * height`.
+- [x] Memory-warning subscription calling `removeAllObjects()`.
+- [x] `Sendable`, **not** an actor — [05-Image-Loading, section 1](05-Image-Loading.md#1-the-pieces).
+- [x] Tests: the parameterised key table and the cache table in [06-Testing, section 6](06-Testing.md#6-image-loading-test-cases).
 
 **Discharges:** [BR-12](01-Specification.md#4-behaviour-rules).
 
