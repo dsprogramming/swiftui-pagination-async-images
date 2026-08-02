@@ -1,6 +1,6 @@
 import Foundation
 
-struct Place: Sendable {
+struct Place: Hashable, Sendable {
     let name: String
     let url: String
 }

@@ -7,19 +7,24 @@ struct CharacterListView: View {
     let viewModel: CharacterListViewModel
 
     var body: some View {
-        Group {
-            switch viewModel.state {
-            case .loadingFirst:
-                ProgressView()
+        NavigationStack {
+            Group {
+                switch viewModel.state {
+                case .loadingFirst:
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .failedFirst:
+                    ErrorStateView(
+                        message: String(localized: "character-list.error.generic"),
+                        retry: viewModel.retry
+                    )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .failedFirst:
-                ErrorStateView(
-                    message: String(localized: "character-list.error.generic"),
-                    retry: viewModel.retry
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .loaded, .loadingNext, .failedNext, .endOfFeed:
-                feed
+                case .loaded, .loadingNext, .failedNext, .endOfFeed:
+                    feed
+                }
+            }
+            .navigationDestination(for: Character.self) { character in
+                CharacterDetailView(character: character)
             }
         }
         .task {
@@ -30,7 +35,9 @@ struct CharacterListView: View {
     private var feed: some View {
         List {
             ForEach(viewModel.items) { character in
-                CharacterRow(character: character)
+                NavigationLink(value: character) {
+                    CharacterRow(character: character)
+                }
                     .onAppear {
                         if isPaginationTrigger(for: character) {
                             viewModel.loadNextPageIfNeeded()

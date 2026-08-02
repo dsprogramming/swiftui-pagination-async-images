@@ -1,6 +1,6 @@
 import Foundation
 
-struct Character: Identifiable, Sendable {
+struct Character: Hashable, Identifiable, Sendable {
     let id: Int
     let name: String
     let status: Status

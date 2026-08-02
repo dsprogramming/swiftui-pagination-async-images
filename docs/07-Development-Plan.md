@@ -318,9 +318,9 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `Characters/Detail/CharacterDetailView.swift`.
 
-- [ ] `NavigationStack` + `navigationDestination`; the `Character` is passed in, not re-fetched.
-- [ ] Large image via `RemoteImage`, name, species, gender, status, origin, location.
-- [ ] Returning to the list preserves the scroll position.
+- [x] `NavigationStack` + `navigationDestination`; the `Character` is passed in, not re-fetched.
+- [x] Large image via `RemoteImage`, name, species, gender, status, origin, location.
+- [x] Returning to the list preserves the scroll position.
 
 **Criterion:** the detail image appears instantly — it is a cache hit from the row that was just tapped.
 
@@ -373,6 +373,8 @@ Debt that is not written down is debt that has been forgotten.
 | 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open |
 | 7 | No SwiftLint — banned constructs (force unwrap/try/cast, TODO/FIXME) enforced by review only | A banned construct lands in a PR and nobody catches it in review | Any step where review is rushed or skipped | Add SwiftLint config + build phase with those rules as errors | open |
 | 8 | The launch-argument character service supplies one blank page only | The current UI smoke test proves offline launch but cannot validate feed pagination or accessible row content | Step 14, when the planned end-to-end UI scenario is added | Replace it with the multi-page fixture and assertions from step 14 | accepted temporarily |
+| 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | open |
+| 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | open, out of scope for v1 |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 

@@ -1,6 +1,6 @@
 import Foundation
 
-enum Status: String, Sendable {
+enum Status: String, Hashable, Sendable {
     case alive
     case dead
     case unknown
