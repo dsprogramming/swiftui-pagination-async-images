@@ -47,6 +47,7 @@ This workflow does not run for repository maintenance, documentation-only admini
 - Never create a Git commit unless the user explicitly asks you to commit.
 - After every task that changes repository files, include exact copy-paste-ready Git commands in the final response.
 - Include an exact `git add -- ...` command that lists only the files changed by the current task, including deleted and newly created files.
+- Format every `git add` handoff as a multiline command: put `git add -- \` on the first line, indent each file path by four spaces on its own line, and end every path line except the last with `\`.
 - Do not use `git add .` or `git add -A` when unrelated working-tree changes may exist.
 - Include an exact `git commit -m "..."` command with a suitable commit message.
 - For development-plan steps, follow the documented `step-NN:` commit-message policy.
