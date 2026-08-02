@@ -211,14 +211,14 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `Characters/List/CharacterListView.swift`, `CharacterRow.swift`. `DesignSystem/ErrorStateView.swift`, `LoadingFooter.swift`.
 
-- [ ] `List` + `ForEach`, `switch` over `state` with no `default`.
-- [ ] Trigger on the last row's `onAppear`, distance as a named constant ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)).
-- [ ] Full-screen `ErrorStateView` for `.failedFirst`; inline error row for `.failedNext`.
-- [ ] `LoadingFooter` for `.loadingNext`; nothing at all for `.endOfFeed`.
-- [ ] `.refreshable { await viewModel.refresh() }`.
-- [ ] `.task { viewModel.loadFirstPage() }`.
-- [ ] Rows sized for dynamic type — no fixed heights.
-- [ ] `CompositionRoot` assembling the real service.
+- [x] `List` + `ForEach`, `switch` over `state` with no `default`.
+- [x] Trigger on the last row's `onAppear`, distance as a named constant ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)).
+- [x] Full-screen `ErrorStateView` for `.failedFirst`; inline error row for `.failedNext`.
+- [x] `LoadingFooter` for `.loadingNext`; nothing at all for `.endOfFeed`.
+- [x] `.refreshable { await viewModel.refresh() }`.
+- [x] `.task { viewModel.loadFirstPage() }`.
+- [x] Rows sized for dynamic type — no fixed heights.
+- [x] `CompositionRoot` assembling the real service.
 
 **Discharges:** [BR-3, BR-5](01-Specification.md#4-behaviour-rules).
 
@@ -372,6 +372,7 @@ Debt that is not written down is debt that has been forgotten.
 | 5 | Trigger on the last row ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)) | The list visibly stalls at the bottom on a slow connection | Immediately, again by choice | Raise `prefetchDistance` from 0; tests are written against the constant | accepted deliberately, for the exercise |
 | 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open |
 | 7 | No SwiftLint — banned constructs (force unwrap/try/cast, TODO/FIXME) enforced by review only | A banned construct lands in a PR and nobody catches it in review | Any step where review is rushed or skipped | Add SwiftLint config + build phase with those rules as errors | open |
+| 8 | The launch-argument character service supplies one blank page only | The current UI smoke test proves offline launch but cannot validate feed pagination or accessible row content | Step 14, when the planned end-to-end UI scenario is added | Replace it with the multi-page fixture and assertions from step 14 | accepted temporarily |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 
