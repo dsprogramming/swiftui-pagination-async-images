@@ -349,9 +349,9 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 **Files:** `PaginationAndAsyncImagesUITests/CharacterListUITests.swift`.
 
-- [ ] Launch argument selecting the fake service; `CompositionRoot` honours it.
-- [ ] The scenario from [06-Testing, section 7](06-Testing.md#7-ui-tests).
-- [ ] No `sleep`, no screenshot comparison, no network.
+- [x] Launch argument selecting the fake service; `CompositionRoot` honours it.
+- [x] The scenario from [06-Testing, section 7](06-Testing.md#7-ui-tests).
+- [x] No `sleep`, no screenshot comparison, no network.
 
 **Criterion:** the suite passes in airplane mode.
 
@@ -372,7 +372,7 @@ Debt that is not written down is debt that has been forgotten.
 | 5 | Trigger on the last row ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)) | The list visibly stalls at the bottom on a slow connection | Immediately, again by choice | Raise `prefetchDistance` from 0; tests are written against the constant | accepted deliberately, for the exercise |
 | 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open |
 | 7 | No SwiftLint — banned constructs (force unwrap/try/cast, TODO/FIXME) enforced by review only | A banned construct lands in a PR and nobody catches it in review | Any step where review is rushed or skipped | Add SwiftLint config + build phase with those rules as errors | open |
-| 8 | The launch-argument character service supplies one blank page only | The current UI smoke test proves offline launch but cannot validate feed pagination or accessible row content | Step 14, when the planned end-to-end UI scenario is added | Replace it with the multi-page fixture and assertions from step 14 | accepted temporarily |
+| 8 | One blank page in the launch-argument character service before Step 14 | The UI smoke test could prove only an offline launch, not pagination or accessible row content | Step 14 | Replaced it with a deterministic two-page fixture and assertions | resolved in Step 14 |
 | 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | open |
 | 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | open, out of scope for v1 |
 | 11 | `APIError` in `Networking` maps itself to localized user-facing copy | The network boundary knows presentation concerns, so changing error copy requires editing a lower layer and the boundary cannot be reused independently of the UI | When the Favorites feature introduces a presentation mapping layer | Add a `ViewStateFactory` in the presentation layer; move `APIError` → error-copy mapping there alongside `Character` → view-state mapping and favorite state | open, planned with Favorites |
