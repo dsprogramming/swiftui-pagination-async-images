@@ -381,22 +381,157 @@ New rows are added at the moment a simplification is accepted, not at the moment
 
 ---
 
-## After v1
+## v2 — Confirmed extension plan
 
-Optional directions.
-Each one tests the quality of the architecture: if the change spills outside its expected layer, an abstraction is wrong.
+The v1 plan is complete. Steps 15–20 extend the app with a two-tab root, a second
+paginated resource, two character layouts, and a status-only character filter.
+Every step remains subject to the Definition of Done above.
+
+### Scope decisions
+
+- The root uses two tabs: **Characters** and **Episodes**. Each tab retains its own
+  navigation and loaded state while the user switches tabs.
+- `CharacterListView` supports a list layout and a grid layout with exactly two
+  characters per row. Switching layouts does not reload or discard characters.
+- The current version filters characters by **status only**: All, Alive, Dead, and
+  Unknown. Filtering is server-side, so every page belongs to the selected status.
+- Character name search is explicitly deferred; see [Deferred work](#deferred-work).
+- Episodes come from `GET /episode`. The initial Episodes tab is a paginated list;
+  episode filtering and an episode detail screen are out of scope.
+- The second paginated resource is the proof point for the existing pagination
+  design. Do not introduce a generic paginator before the character and episode
+  implementations have been compared.
+
+---
+
+## Step 15 — Tab root and independent tab state
+
+**Goal:** turn the single-screen app into a two-tab shell without disrupting the
+completed Characters experience.
+
+- [ ] Replace the app root with a tab bar containing Characters and Episodes.
+- [ ] Preserve the Characters tab's navigation stack and loaded pages while another
+  tab is active; later layout and status choices will belong to that same tab state.
+- [ ] Establish the Episodes tab's composition boundary without starting its network
+  implementation yet.
+- [ ] Add accessibility labels and identifiers for the tabs, plus offline UI coverage
+  for switching tabs.
+
+**Criterion:** switching away from Characters and back never starts a duplicate
+character request or resets its visible state.
+
+---
+
+## Step 16 — Character list and two-column grid layouts
+
+**Goal:** allow a user to choose how the existing character feed is displayed.
+
+- [ ] Add a list/grid layout choice with accessible, localised controls.
+- [ ] Keep the existing character row in list mode and add a grid card sized for two
+  characters per row.
+- [ ] Use the same image-loading pipeline in both layouts.
+- [ ] Keep pagination, refresh, retry, empty/error states, and detail navigation
+  correct in either layout.
+- [ ] Add unit and UI coverage proving layout changes preserve loaded items and do
+  not create duplicate requests.
+
+**Criterion:** switching layout changes presentation only; the current data set,
+scroll position where SwiftUI permits it, and next-page cursor stay intact.
+
+---
+
+## Step 17 — Status-only character filtering
+
+**Goal:** filter the complete character result set by status, not merely the pages
+already loaded on screen.
+
+- [ ] Introduce the four filter choices: All, Alive, Dead, and Unknown.
+- [ ] Send the selected status as the API's `status` query parameter; All omits it.
+- [ ] A filter change cancels the active load, advances the generation, resets paging,
+  and requests page 1 for the new selection.
+- [ ] Present an intentional no-results state separately from a recoverable error.
+- [ ] Preserve the selected list/grid layout while filtering.
+- [ ] Add tests for query construction, page reset, cancellation/stale-result races,
+  no results, retry, and offline UI selection.
+
+**Criterion:** no response belonging to the previous status can overwrite the newly
+selected status's result set.
+
+---
+
+## Step 18 — Episodes API boundary
+
+**Goal:** add a fully tested remote boundary for the Episodes tab.
+
+- [ ] Capture success, no-match, malformed, and failure fixtures for `/episode`.
+- [ ] Add the episode model, DTOs, cursor mapping, endpoint request, and service seam.
+- [ ] Map the required list fields: identifier, name, episode code, and air date.
+- [ ] Keep the character URL array at the service boundary until a later feature needs
+  it; the initial episode list does not fetch episode characters.
+- [ ] Test decoding, mapping, HTTP/transport failures, cancellation, and pagination
+  with no real network access.
+
+**Criterion:** episode pages decode and paginate entirely through fake services and
+the existing `URLProtocol` test seam.
+
+---
+
+## Step 19 — Episodes tab and paginated list
+
+**Goal:** deliver the second tab's list experience with the same correctness rules as
+Characters.
+
+- [ ] Add an Episodes view model and its explicit loading, next-page, failure, retry,
+  refresh, and end-of-feed states.
+- [ ] Add episode rows showing episode code, title, and air date.
+- [ ] Implement last-item pagination, pull-to-refresh, full-screen first-page errors,
+  and inline later-page errors.
+- [ ] Keep the Episodes tab list-only; do not add episode search, filters, or detail
+  navigation in this version.
+- [ ] Test request sequencing and all pagination races independently of Characters.
+
+**Criterion:** all episode pages can be loaded, refreshed, and retried offline without
+changing the Characters tab's state.
+
+---
+
+## Step 20 — Cross-feature integration and UI regression coverage
+
+**Goal:** prove the expanded app works as one offline, accessible experience.
+
+- [ ] Extend the launch-argument fixture services to cover Characters layouts,
+  status-filtered character pages, and paginated Episodes pages.
+- [ ] Add UI tests for list/grid switching, status filtering, tab switching, and
+  episode pagination.
+- [ ] Verify accessibility labels, identifiers, Dynamic Type, and dark mode for both
+  tabs and both character layouts.
+- [ ] Reassess the two pagination implementations and record whether a generic
+  abstraction would remove duplication without obscuring their behaviour.
+
+**Criterion:** the full suite passes without real API access, and a tab switch cannot
+cross-contaminate the two resources' state.
+
+---
+
+## Deferred work
+
+### Character name search — out of scope for v2
+
+Name search is planned but deliberately excluded from Steps 15–20. When started, it
+uses the API's server-side `name` query parameter, resets pagination safely, and adds
+coverage for submitted queries, no results, cancellation, and stale results. It is a
+separate feature from the current status-only filter.
+
+### Other optional directions
 
 | Direction | What it tests | Expected size |
 |---|---|---|
 | Disk cache for images | whether the cache is really behind an interface | one new type, one line in `CompositionRoot` |
-| Search and filters (`?name=`, `?status=`) | whether `Endpoint` and the service generalise | a query parameter, a new view model input |
-| A second paginated resource (locations, episodes) | whether pagination is a pattern or a one-off | a generic paginator, or a painful copy-paste that proves it was not |
+| Episode filtering | whether the Episodes boundary generalises query handling | a query model and endpoint parameters |
 | A second language | the quality of the localisation setup | filling in the catalogue, zero `.swift` edits |
 
-The last row is the fastest check available: if adding a language requires touching a single Swift file, the localisation was done wrong.
-
-The third row is the most honest one.
-If the list view model cannot be generalised without rewriting it, then what was built was a character list, not pagination — which would be worth knowing.
+The final row is the fastest check available: if adding a language requires touching a
+Swift file, the localisation was not complete.
 
 ---
 

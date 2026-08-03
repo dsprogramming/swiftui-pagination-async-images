@@ -11,7 +11,7 @@ The point is technique, not a product: pagination, asynchronous image loading wi
 | [04 — Pagination](04-Pagination.md) | the state machine, the trigger and the guard, refresh and the generation counter, retry, a table of 12 race scenarios |
 | [05 — Image loading](05-Image-Loading.md) | `CacheKey`, the memory cache, reference-counted cancellation, download and decode, `RemoteImage` |
 | [06 — Testing](06-Testing.md) | the pyramid, the two seams, the network policy, test-case tables, behaviour-rule coverage map |
-| [07 — Development plan](07-Development-Plan.md) | **working document:** 15 steps with checkboxes, Definition of Done, technical debt registry |
+| [07 — Development plan](07-Development-Plan.md) | **working document:** completed v1 steps plus the confirmed v2 extension plan, Definition of Done, technical debt registry |
 | [spec.md](spec.md) | the original input the skeleton was generated from — historical, not maintained |
 
 Start from the [development plan](07-Development-Plan.md); it contains the prompt for opening a new session.

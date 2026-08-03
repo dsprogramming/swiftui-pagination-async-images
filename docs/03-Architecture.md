@@ -333,3 +333,15 @@ therefore require cancellation to be wrapped in `APIError`, contradicting the co
 that `CancellationError` remains control flow and never reaches an error slot. The
 service instead propagates `APIError` for recoverable failures and `CancellationError`
 unchanged. Consumers catch cancellation first, then handle `APIError` exhaustively.
+
+### ADR-17 — Episodes starts with a localized placeholder boundary
+
+Step 15 introduces the two-tab shell before the Episodes API boundary is implemented in
+Step 18.
+
+The Episodes tab owns a dedicated view boundary. Until Step 18, that view displays only
+a localized Episodes title. It creates no episode model, DTO, service, view model,
+network request, or pagination state.
+
+This keeps incomplete Episodes concerns separate from the Characters feature while
+making the future composition boundary explicit.
