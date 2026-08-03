@@ -66,7 +66,7 @@ xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyn
 Tests:
 
 ```bash
-xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone 17' test
+xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone Air' test
 ```
 
 Do not report a development step as ready until both commands pass and the complete Definition of Done is satisfied.

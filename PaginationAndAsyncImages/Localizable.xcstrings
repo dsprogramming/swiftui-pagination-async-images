@@ -154,6 +154,61 @@
           }
         }
       }
+    },
+    "ui-test.character-gender" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UI Test Gender"
+          }
+        }
+      }
+    },
+    "ui-test.character-location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UI Test Location"
+          }
+        }
+      }
+    },
+    "ui-test.character-name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UI Test Character %lld"
+          }
+        }
+      }
+    },
+    "ui-test.character-origin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UI Test Origin"
+          }
+        }
+      }
+    },
+    "ui-test.character-species" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UI Test Species"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1,26 +1,44 @@
 import Foundation
 
 nonisolated struct LaunchArgumentCharacterService: CharacterService, Sendable {
+    private static let pageSize = 20
+    private static let totalPages = 2
+
     func characters(page: Int) async throws -> Page<Character> {
-        guard page == 1 else {
+        guard (1...Self.totalPages).contains(page) else {
             throw APIError.unacceptableStatus(404)
         }
 
         return Page(
-            items: [
-                Character(
-                    id: 1,
-                    name: "",
-                    status: .alive,
-                    species: "",
-                    gender: "",
-                    origin: Place(name: "", url: ""),
-                    location: Place(name: "", url: ""),
-                    imageURL: URL(fileURLWithPath: "/")
-                )
-            ],
-            nextPage: nil,
-            totalPages: 1
+            items: characters(on: page),
+            nextPage: page < Self.totalPages ? page + 1 : nil,
+            totalPages: Self.totalPages
         )
+    }
+
+    private func characters(on page: Int) -> [Character] {
+        let firstID = (page - 1) * Self.pageSize + 1
+        return (firstID..<(firstID + Self.pageSize)).map { id in
+            Character(
+                id: id,
+                name: String(
+                    format: String(localized: "ui-test.character-name"),
+                    locale: .current,
+                    id
+                ),
+                status: .alive,
+                species: String(localized: "ui-test.character-species"),
+                gender: String(localized: "ui-test.character-gender"),
+                origin: Place(
+                    name: String(localized: "ui-test.character-origin"),
+                    url: ""
+                ),
+                location: Place(
+                    name: String(localized: "ui-test.character-location"),
+                    url: ""
+                ),
+                imageURL: URL(fileURLWithPath: "/")
+            )
+        }
     }
 }
