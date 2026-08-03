@@ -9,14 +9,28 @@ final class CharacterListViewModel {
         category: "pagination"
     )
 
-    private(set) var items: [Character] = []
+    private var items: [Character] = []
     private(set) var state: CharacterListState = .loadingFirst
+    private(set) var layout: CharacterListLayout = .list
 
     private var nextPage: Int? = 1
     /// Identifies the current load so completions from cancelled, superseded tasks cannot mutate UI state.
     private var generation = 0
     private var loadTask: Task<Void, Never>?
     private let service: CharacterService
+    
+    var itemViewStates: [CharacterListItemViewState] {
+        items.map(CharacterListItemViewState.init)
+    }
+
+    var layoutToolbarSymbolName: String {
+        switch layout {
+        case .list:
+            "list.bullet"
+        case .grid:
+            "square.grid.2x2"
+        }
+    }
 
     init(service: CharacterService) {
         self.service = service
@@ -61,6 +75,18 @@ final class CharacterListViewModel {
         generation += 1
         load(page: 1, replacingAll: true, isRefresh: true, priority: .userInitiated)
         await loadTask?.value
+    }
+
+    func selectLayout(_ layout: CharacterListLayout) {
+        self.layout = layout
+    }
+    
+    func itemDidAppear(_ item: CharacterListItemViewState) {
+        guard item.id == items.last?.id else {
+            return
+        }
+        
+        loadNextPageIfNeeded()
     }
 
     private func load(

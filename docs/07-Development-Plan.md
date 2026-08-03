@@ -373,7 +373,7 @@ Debt that is not written down is debt that has been forgotten.
 | 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open |
 | 7 | No SwiftLint — banned constructs (force unwrap/try/cast, TODO/FIXME) enforced by review only | A banned construct lands in a PR and nobody catches it in review | Any step where review is rushed or skipped | Add SwiftLint config + build phase with those rules as errors | open |
 | 8 | One blank page in the launch-argument character service before Step 14 | The UI smoke test could prove only an offline launch, not pagination or accessible row content | Step 14 | Replaced it with a deterministic two-page fixture and assertions | resolved in Step 14 |
-| 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | open |
+| 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | resolved in Step 16 |
 | 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | open, out of scope for v1 |
 | 11 | `APIError` in `Networking` maps itself to localized user-facing copy | The network boundary knows presentation concerns, so changing error copy requires editing a lower layer and the boundary cannot be reused independently of the UI | When the Favorites feature introduces a presentation mapping layer | Add a `ViewStateFactory` in the presentation layer; move `APIError` → error-copy mapping there alongside `Character` → view-state mapping and favorite state | open, planned with Favorites |
 
@@ -426,13 +426,13 @@ character request or resets its visible state.
 
 **Goal:** allow a user to choose how the existing character feed is displayed.
 
-- [ ] Add a list/grid layout choice with accessible, localised controls.
-- [ ] Keep the existing character row in list mode and add a grid card sized for two
+- [x] Add a list/grid layout choice with accessible, localised controls.
+- [x] Keep the existing character row in list mode and add a grid card sized for two
   characters per row.
-- [ ] Use the same image-loading pipeline in both layouts.
-- [ ] Keep pagination, refresh, retry, empty/error states, and detail navigation
+- [x] Use the same image-loading pipeline in both layouts.
+- [x] Keep pagination, refresh, retry, empty/error states, and detail navigation
   correct in either layout.
-- [ ] Add unit and UI coverage proving layout changes preserve loaded items and do
+- [x] Add unit and UI coverage proving layout changes preserve loaded items and do
   not create duplicate requests.
 
 **Criterion:** switching layout changes presentation only; the current data set,

@@ -7,8 +7,12 @@ The endless feed, its single source of truth, and everything that can race with 
 ```swift
 @MainActor @Observable
 final class CharacterListViewModel {
-    private(set) var items: [Character] = []
+    private var items: [Character] = []
     private(set) var state: CharacterListState = .loadingFirst
+
+    var itemViewStates: [CharacterListItemViewState] {
+        items.map(CharacterListItemViewState.init)
+    }
 
     private var nextPage: Int? = 1
     private var generation = 0
@@ -71,22 +75,27 @@ Two rows deserve their own note.
 
 ## 3. The trigger and the guard
 
-The view triggers on the last row appearing ([BR-3](01-Specification.md#4-behaviour-rules), [ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)):
+The view reports each row appearance. The view model identifies the last row and
+triggers the next page ([BR-3](01-Specification.md#4-behaviour-rules),
+[ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)):
 
 ```swift
-ForEach(viewModel.items) { character in
-    CharacterRow(character: character)
+ForEach(viewModel.itemViewStates) { item in
+    CharacterRow(item: item)
         .onAppear {
-            if character.id == viewModel.items.last?.id {
-                viewModel.loadNextPageIfNeeded()
-            }
+            viewModel.itemDidAppear(item)
         }
 }
 ```
 
-The guard is the whole mechanism:
+The view-model guard is the whole mechanism:
 
 ```swift
+func itemDidAppear(_ item: CharacterListItemViewState) {
+    guard item.id == items.last?.id else { return }
+    loadNextPageIfNeeded()
+}
+
 func loadNextPageIfNeeded() {
     guard case .loaded = state, let page = nextPage else { return }
     load(page: page, replacingAll: false)

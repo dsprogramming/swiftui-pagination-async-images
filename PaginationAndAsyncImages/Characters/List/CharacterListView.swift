@@ -4,10 +4,12 @@ import SwiftUI
 struct CharacterListView: View {
     private static let prefetchDistance = 0
 
+    @State private var path: [Character] = []
+
     let viewModel: CharacterListViewModel
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 switch viewModel.state {
                 case .loadingFirst:
@@ -27,27 +29,87 @@ struct CharacterListView: View {
                 CharacterDetailView(character: character)
             }
             .navigationTitle(String(localized: "characters.title"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Picker(
+                            String(localized: "character-list.layout-menu"),
+                            selection: Binding(
+                                get: { viewModel.layout },
+                                set: { viewModel.selectLayout($0) }
+                            )
+                        ) {
+                            Text(String(localized: "character-list.layout.list"))
+                                .tag(CharacterListLayout.list)
+
+                            Text(String(localized: "character-list.layout.grid"))
+                                .tag(CharacterListLayout.grid)
+                        }
+                    } label: {
+                        Label(
+                            String(localized: "character-list.layout-menu"),
+                            systemImage: viewModel.layoutToolbarSymbolName
+                        )
+                    }
+                    .accessibilityIdentifier("character-layout-menu")
+                }
+            }
         }
+        .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
         .task {
             viewModel.loadFirstPage()
         }
     }
 
+    @ViewBuilder
     private var feed: some View {
+        switch viewModel.layout {
+        case .list:
+            listFeed
+        case .grid:
+            gridFeed
+        }
+    }
+
+    private var listFeed: some View {
         List {
-            ForEach(viewModel.items) { character in
-                NavigationLink(value: character) {
-                    CharacterRow(character: character)
+            ForEach(viewModel.itemViewStates) { item in
+                NavigationLink(value: item.character) {
+                    CharacterRow(item: item)
                 }
                     .onAppear {
-                        if isPaginationTrigger(for: character) {
-                            viewModel.loadNextPageIfNeeded()
-                        }
+                        viewModel.itemDidAppear(item)
                     }
             }
 
             footer
         }
+        .accessibilityIdentifier("character-list")
+        .refreshable {
+            await viewModel.refresh()
+        }
+    }
+
+    private var gridFeed: some View {
+        ScrollView {
+            LazyVGrid(
+                columns: [GridItem(.flexible()), GridItem(.flexible())],
+                spacing: 16
+            ) {
+                ForEach(viewModel.itemViewStates) { item in
+                    NavigationLink(value: item.character) {
+                        CharacterGridCard(item: item)
+                    }
+                    .onAppear {
+                        viewModel.itemDidAppear(item)
+                    }
+                }
+            }
+            .padding()
+
+            footer
+        }
+        .accessibilityIdentifier("character-grid")
         .refreshable {
             await viewModel.refresh()
         }
@@ -66,17 +128,5 @@ struct CharacterListView: View {
         case .loadingFirst, .loaded, .failedFirst, .endOfFeed:
             EmptyView()
         }
-    }
-
-    private func isPaginationTrigger(for character: Character) -> Bool {
-        guard viewModel.items.count > Self.prefetchDistance else {
-            return false
-        }
-
-        let triggerIndex = viewModel.items.index(
-            viewModel.items.endIndex,
-            offsetBy: -1 - Self.prefetchDistance
-        )
-        return character.id == viewModel.items[triggerIndex].id
     }
 }

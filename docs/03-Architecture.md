@@ -32,7 +32,8 @@ PaginationAndAsyncImages/
     Service/        CharacterService.swift, RemoteCharacterService.swift
                     CharacterDTO.swift, CharacterPageDTO.swift
     List/           CharacterListViewModel.swift, CharacterListView.swift,
-                    CharacterRow.swift, CharacterListState.swift
+                    CharacterListItemViewState.swift, CharacterListLayout.swift,
+                    CharacterRow.swift, CharacterGridCard.swift, CharacterListState.swift
     Detail/         CharacterDetailView.swift
   Episodes/
     EpisodesView.swift
@@ -348,3 +349,59 @@ network request, or pagination state.
 
 This keeps incomplete Episodes concerns separate from the Characters feature while
 making the future composition boundary explicit.
+
+### ADR-18 — Character list presentation state lives in the view model
+
+`CharacterListViewModel` owns the selected list layout in Step 16 and will own the
+selected status filter in Step 17. The view renders that state and forwards user
+intent through view-model actions; it does not contain state transitions, request
+logic, or presentation decisions.
+
+The view model is already the Character tab's `@MainActor @Observable` single source
+of truth and is retained by `CompositionRoot` while tabs switch. Keeping the layout
+there makes its persistence explicit and lets unit tests verify layout changes without
+needing to inspect a SwiftUI view hierarchy.
+
+Rejected: `@State` in `CharacterListView`. It is smaller initially, but hides durable
+tab state in the rendering layer and leaves later filtering behaviour split across the
+view and its view model.
+
+### ADR-19 — Character layout is selected from a toolbar menu
+
+The Character list exposes its list and grid choices through a localized toolbar menu.
+The control is compact, accessible, and leaves room for the status filter planned in
+Step 17.
+
+The view renders the control from `CharacterListViewModel.layout` and forwards the
+selected value to `selectLayout(_:)`. It owns no layout state or transition logic.
+
+Rejected: an always-visible segmented control. It would compete with the navigation
+title and future filter controls for limited vertical space.
+
+### ADR-20 — Character list layouts share a presentation state
+
+`CharacterRow` and `CharacterGridCard` render one `CharacterListItemViewState` type.
+The view state carries the display-ready name, species, localized status text, image
+URL, accessibility label and identifier, plus the `Character` needed for detail
+navigation.
+
+`CharacterListViewModel` maps domain characters into those view states. The two views
+therefore differ only in layout; neither duplicates formatting or accessibility logic.
+
+This pays off technical-debt registry row 9 for the Character list. A dedicated view
+state is warranted now because two visual representations consume the same character
+content.
+
+### ADR-21 — Character detail hides the tab bar while pushed
+
+`CharacterListView` owns a local `NavigationStack` path and derives tab-bar visibility
+from whether that path is empty. The detail screen is a focused view of one character;
+retaining tab navigation there would compete with the Back affordance and makes it too
+easy to leave the detail flow accidentally.
+
+The back action clears the path as the pop begins, allowing the tab bar to return within
+the same transition. `CharacterDetailView` does not own a tab-bar modifier because its
+preference would remain active until SwiftUI removes the destination after the pop.
+
+The path stays as `@State` in the view: it is SwiftUI navigation-container mechanics,
+not feature state, paging logic, or a durable user choice that belongs in the view model.

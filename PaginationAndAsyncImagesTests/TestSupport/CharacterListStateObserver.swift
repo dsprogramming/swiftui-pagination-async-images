@@ -8,7 +8,7 @@ final class CharacterListStateObserver {
 
     init(observing viewModel: CharacterListViewModel) {
         withObservationTracking {
-            _ = viewModel.items
+            _ = viewModel.itemViewStates
             _ = viewModel.state
         } onChange: { [weak self] in
             Task { @MainActor in

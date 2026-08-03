@@ -187,14 +187,20 @@ The last two rows of the identity group are the ones worth writing first.
 
 ## 7. UI tests
 
-One smoke scenario, XCTest, fake service injected by launch argument:
+XCTest scenarios use a fake service injected by launch argument:
 
 1. Launch, wait for the first row to exist.
 2. Swipe to the bottom; assert rows beyond the first page appear.
 3. Assert the accessibility label of a known row reads name, species and status as one phrase.
+4. Switch to the two-column grid after loading a second page; the loaded character remains present.
+5. Push a character detail screen, assert that the tab bar is hidden, then pop and
+   assert that it returns.
 
 No network, no timing assertions, no screenshot comparison.
 A UI test here proves the wiring is connected; every behavioural claim is made one level down where it can be made precisely.
+
+The view-model layout test proves that changing layout while a next-page request is in
+flight preserves the loaded items and cannot start a duplicate request.
 
 ## 8. Not tested
 

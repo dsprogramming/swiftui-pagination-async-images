@@ -11,11 +11,11 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
         app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
         app.launch()
 
-        let firstCharacter = app.buttons["character-row-1"]
+        let firstCharacter = app.buttons["character-list-item-1"]
         XCTAssertTrue(firstCharacter.waitForExistence(timeout: 5))
         XCTAssertEqual(firstCharacter.label, "UI Test Character 1, UI Test Species, Alive")
 
-        let secondPageCharacter = app.buttons["character-row-21"]
+        let secondPageCharacter = app.buttons["character-list-item-21"]
         for _ in 0..<8 where !secondPageCharacter.exists {
             app.swipeUp()
         }
@@ -29,7 +29,7 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
         app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
         app.launch()
 
-        let secondPageCharacter = app.buttons["character-row-21"]
+        let secondPageCharacter = app.buttons["character-list-item-21"]
         for _ in 0..<8 where !secondPageCharacter.exists {
             app.swipeUp()
         }
@@ -44,5 +44,46 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
         charactersTab.tap()
 
         XCTAssertTrue(secondPageCharacter.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testSwitchingToGridPreservesTheLoadedCharacterPages() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
+        app.launch()
+
+        let secondPageCharacter = app.buttons["character-list-item-21"]
+        for _ in 0..<8 where !secondPageCharacter.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(secondPageCharacter.waitForExistence(timeout: 5))
+
+        let layoutMenu = app.buttons["character-layout-menu"]
+        XCTAssertTrue(layoutMenu.waitForExistence(timeout: 5))
+        layoutMenu.tap()
+        app.buttons["Grid"].tap()
+
+        XCTAssertTrue(app.scrollViews["character-grid"].waitForExistence(timeout: 5))
+        XCTAssertTrue(secondPageCharacter.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testPushingCharacterDetailHidesTheTabBar() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
+        app.launch()
+
+        let firstCharacter = app.buttons["character-list-item-1"]
+        XCTAssertTrue(firstCharacter.waitForExistence(timeout: 5))
+        firstCharacter.tap()
+
+        XCTAssertTrue(app.navigationBars["UI Test Character 1"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+
+        let backButton = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(backButton.waitForExistence(timeout: 5))
+        backButton.tap()
+
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
     }
 }

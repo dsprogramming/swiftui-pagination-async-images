@@ -34,12 +34,12 @@ struct CharacterListViewModelTests {
         await service.release(page: 1)
         await stateChange.wait()
 
-        #expect(viewModel.items.map(\.id) == expectedItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == expectedItems.map(\.id))
         #expect(isLoaded(viewModel.state))
     }
 
     @Test("a trigger after the first page requests and appends the next page")
-    func triggerRequestsAndAppendsNextPage() async {
+    func triggerRequestsAndAppendsNextPage() async throws {
         let service = FakeCharacterService()
         let firstPageItems = characters(count: 3)
         let secondPageItems = characters(startingAt: 4, count: 2)
@@ -54,19 +54,41 @@ struct CharacterListViewModelTests {
         let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
         await service.release(page: 1)
         await firstPageStateChange.wait()
-        viewModel.loadNextPageIfNeeded()
+        let lastItem = try #require(viewModel.itemViewStates.last)
+        viewModel.itemDidAppear(lastItem)
         await service.waitForRequest(page: 2)
         let secondPageStateChange = CharacterListStateObserver(observing: viewModel)
         await service.release(page: 2)
         await secondPageStateChange.wait()
 
         #expect(await service.requestedPages == [1, 2])
-        #expect(viewModel.items.map(\.id) == (firstPageItems + secondPageItems).map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == (firstPageItems + secondPageItems).map(\.id))
         #expect(isLoaded(viewModel.state))
     }
 
+    @Test("an item before the last does not request the next page")
+    func nonLastItemDoesNotRequestNextPage() async throws {
+        let service = FakeCharacterService()
+        let firstPageItems = characters(count: 3)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: firstPageItems, nextPage: 2)))
+        await service.stub(page: 2, with: .suspend)
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let stateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await stateChange.wait()
+
+        let firstItem = try #require(viewModel.itemViewStates.first)
+        viewModel.itemDidAppear(firstItem)
+
+        #expect(await service.requestedPages == [1])
+    }
+
     @Test("repeated triggers while a page is loading make one request")
-    func repeatedTriggersWhileLoadingMakeOneRequest() async {
+    func repeatedTriggersWhileLoadingMakeOneRequest() async throws {
         let service = FakeCharacterService()
         await service.stub(page: 1, with: .page(page(items: characters(count: 2), nextPage: 2)))
         await service.stub(page: 2, with: .suspend)
@@ -76,9 +98,10 @@ struct CharacterListViewModelTests {
         viewModel.loadFirstPage()
         let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
         await firstPageStateChange.wait()
-        viewModel.loadNextPageIfNeeded()
-        viewModel.loadNextPageIfNeeded()
-        viewModel.loadNextPageIfNeeded()
+        let lastItem = try #require(viewModel.itemViewStates.last)
+        viewModel.itemDidAppear(lastItem)
+        viewModel.itemDidAppear(lastItem)
+        viewModel.itemDidAppear(lastItem)
         await service.waitForRequest(page: 2)
 
         #expect(await service.requestedPages == [1, 2])
@@ -117,7 +140,7 @@ struct CharacterListViewModelTests {
         await service.release(page: 1)
         await stateChange.wait()
 
-        #expect(viewModel.items.isEmpty)
+        #expect(viewModel.itemViewStates.isEmpty)
         #expect(isOfflineFirstPageFailure(viewModel.state))
     }
 
@@ -143,7 +166,7 @@ struct CharacterListViewModelTests {
         await failureStateChange.wait()
         viewModel.loadNextPageIfNeeded()
 
-        #expect(viewModel.items.map(\.id) == initialItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == initialItems.map(\.id))
         #expect(isFailedNext(viewModel.state))
         #expect(await service.requestedPages == [1, 2])
     }
@@ -173,7 +196,7 @@ struct CharacterListViewModelTests {
         await successStateChange.wait()
 
         #expect(await service.requestedPages == [1, 1])
-        #expect(viewModel.items.map(\.id) == expectedItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == expectedItems.map(\.id))
         #expect(isLoaded(viewModel.state))
     }
 
@@ -210,7 +233,7 @@ struct CharacterListViewModelTests {
         await successStateChange.wait()
 
         #expect(await service.requestedPages == [1, 4, 4])
-        #expect(viewModel.items.map(\.id) == (initialItems + retriedItems).map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == (initialItems + retriedItems).map(\.id))
         #expect(isLoaded(viewModel.state))
     }
 
@@ -242,7 +265,7 @@ struct CharacterListViewModelTests {
         await refreshTask.value
         await service.release(page: 2)
 
-        #expect(viewModel.items.map(\.id) == refreshedItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == refreshedItems.map(\.id))
         #expect(isLoaded(viewModel.state))
     }
 
@@ -280,7 +303,7 @@ struct CharacterListViewModelTests {
 
         await service.release(page: 3)
 
-        #expect(viewModel.items.map(\.id) == (initialItems + secondPageItems).map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == (initialItems + secondPageItems).map(\.id))
         #expect(isLoadingNext(viewModel.state))
 
         let refreshedStateChange = CharacterListStateObserver(observing: viewModel)
@@ -288,7 +311,7 @@ struct CharacterListViewModelTests {
         await refreshedStateChange.wait()
         await refreshTask.value
 
-        #expect(viewModel.items.map(\.id) == refreshedItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == refreshedItems.map(\.id))
         #expect(isLoaded(viewModel.state))
     }
 
@@ -312,14 +335,14 @@ struct CharacterListViewModelTests {
         await service.waitForRequest(page: 1, count: 2)
 
         #expect(isLoadingNext(viewModel.state))
-        #expect(viewModel.items.map(\.id) == initialItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == initialItems.map(\.id))
 
         let refreshedStateChange = CharacterListStateObserver(observing: viewModel)
         await service.release(page: 1)
         await refreshedStateChange.wait()
         await refreshTask.value
 
-        #expect(viewModel.items.map(\.id) == refreshedItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == refreshedItems.map(\.id))
     }
 
     @Test("a refresh failure preserves existing items and the cursor")
@@ -344,7 +367,7 @@ struct CharacterListViewModelTests {
         await failureStateChange.wait()
         await refreshTask.value
 
-        #expect(viewModel.items.map(\.id) == initialItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == initialItems.map(\.id))
         #expect(isFailedNext(viewModel.state))
 
         viewModel.loadNextPageIfNeeded()
@@ -376,14 +399,14 @@ struct CharacterListViewModelTests {
         await service.waitForRequest(page: 1, count: 3)
 
         await service.release(page: 1)
-        #expect(viewModel.items.map(\.id) == initialItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == initialItems.map(\.id))
         let secondRefreshStateChange = CharacterListStateObserver(observing: viewModel)
         await service.release(page: 1)
         await secondRefreshStateChange.wait()
         await firstRefreshTask.value
         await secondRefreshTask.value
 
-        #expect(viewModel.items.map(\.id) == secondRefreshItems.map(\.id))
+        #expect(viewModel.itemViewStates.map(\.id) == secondRefreshItems.map(\.id))
     }
 
     @Test("refresh does not return until its page finishes loading")
@@ -415,6 +438,50 @@ struct CharacterListViewModelTests {
             await service.release(page: 1)
             await refreshTask.value
         }
+    }
+
+    @Test("changing layout updates presentation without starting a request")
+    func changingLayoutUpdatesPresentationWithoutStartingARequest() async {
+        let service = FakeCharacterService()
+        let viewModel = CharacterListViewModel(service: service)
+
+        #expect(viewModel.layout == .list)
+
+        viewModel.selectLayout(.grid)
+
+        #expect(viewModel.layout == .grid)
+        #expect(await service.requestedPages.isEmpty)
+    }
+
+    @Test("changing layout preserves loaded items and does not re-request them")
+    func changingLayoutPreservesLoadedItemsWithoutStartingAnotherRequest() async throws {
+        let service = FakeCharacterService()
+        let expectedItems = characters(count: 3)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: expectedItems, nextPage: 2)))
+        await service.stub(page: 2, with: .suspend)
+        await service.stub(page: 2, with: .page(page(items: [], nextPage: 3)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let stateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await stateChange.wait()
+
+        let lastItem = try #require(viewModel.itemViewStates.last)
+        viewModel.itemDidAppear(lastItem)
+        await service.waitForRequest(page: 2)
+
+        viewModel.selectLayout(.grid)
+        viewModel.itemDidAppear(lastItem)
+
+        #expect(viewModel.layout == .grid)
+        #expect(viewModel.itemViewStates.map(\.id) == expectedItems.map(\.id))
+        #expect(isLoadingNext(viewModel.state))
+        #expect(await service.requestedPages == [1, 2])
+
+        await service.release(page: 2)
     }
 
     private func page(items: [Character], nextPage: Int?) -> Page<Character> {
