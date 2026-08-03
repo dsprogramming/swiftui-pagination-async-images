@@ -409,12 +409,12 @@ Every step remains subject to the Definition of Done above.
 **Goal:** turn the single-screen app into a two-tab shell without disrupting the
 completed Characters experience.
 
-- [ ] Replace the app root with a tab bar containing Characters and Episodes.
-- [ ] Preserve the Characters tab's navigation stack and loaded pages while another
+- [x] Replace the app root with a tab bar containing Characters and Episodes.
+- [x] Preserve the Characters tab's navigation stack and loaded pages while another
   tab is active; later layout and status choices will belong to that same tab state.
-- [ ] Establish the Episodes tab's composition boundary without starting its network
+- [x] Establish the Episodes tab's composition boundary without starting its network
   implementation yet.
-- [ ] Add accessibility labels and identifiers for the tabs, plus offline UI coverage
+- [x] Add accessibility labels and identifiers for the tabs, plus offline UI coverage
   for switching tabs.
 
 **Criterion:** switching away from Characters and back never starts a duplicate

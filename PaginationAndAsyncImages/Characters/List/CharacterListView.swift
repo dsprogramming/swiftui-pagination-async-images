@@ -26,6 +26,7 @@ struct CharacterListView: View {
             .navigationDestination(for: Character.self) { character in
                 CharacterDetailView(character: character)
             }
+            .navigationTitle(String(localized: "characters.title"))
         }
         .task {
             viewModel.loadFirstPage()

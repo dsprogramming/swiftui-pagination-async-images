@@ -3,7 +3,7 @@ import SwiftUI
 
 @MainActor
 struct CompositionRoot: View {
-    @State private var viewModel: CharacterListViewModel
+    @State private var characterListViewModel: CharacterListViewModel
     @State private var imageLoader: ImageLoader
 
     init() {
@@ -15,13 +15,23 @@ struct CompositionRoot: View {
             let client = APIClient(baseURL: Self.apiBaseURL, session: session)
             service = RemoteCharacterService(client: client)
         }
-        _viewModel = State(initialValue: CharacterListViewModel(service: service))
+        _characterListViewModel = State(initialValue: CharacterListViewModel(service: service))
         _imageLoader = State(initialValue: ImageLoader(session: session))
     }
 
     var body: some View {
-        CharacterListView(viewModel: viewModel)
-            .environment(\.imageLoader, imageLoader)
+        TabView {
+            Tab("characters.title", systemImage: "person.3") {
+                CharacterListView(viewModel: characterListViewModel)
+            }
+            .accessibilityIdentifier("characters-tab")
+
+            Tab("episodes.title", systemImage: "tv") {
+                EpisodesView()
+            }
+            .accessibilityIdentifier("episodes-tab")
+        }
+        .environment(\.imageLoader, imageLoader)
     }
 
     private static let apiBaseURL: URL = {

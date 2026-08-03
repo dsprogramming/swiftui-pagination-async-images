@@ -34,6 +34,8 @@ PaginationAndAsyncImages/
     List/           CharacterListViewModel.swift, CharacterListView.swift,
                     CharacterRow.swift, CharacterListState.swift
     Detail/         CharacterDetailView.swift
+  Episodes/
+    EpisodesView.swift
   Images/
     CacheKey.swift
     ImageMemoryCache.swift
@@ -54,6 +56,7 @@ That is not hypothetical scaling talk — it is the test of whether the loader w
 App ──▶ everything (it is the composition root, and only it may know everything)
 Characters/List, Characters/Detail ──▶ Characters/Model, Images, DesignSystem
 Characters/Service ──▶ Characters/Model, Networking
+Episodes ──▶ SwiftUI
 Networking ──▶ Foundation only
 Images ──▶ Foundation, UIKit (for UIImage), SwiftUI (RemoteImage only)
 Characters/Model ──▶ Foundation only

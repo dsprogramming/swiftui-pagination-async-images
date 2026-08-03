@@ -1,13 +1,13 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "app.display-name" : {
+    "action.retry" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pagination & Async Images"
+            "value" : "Retry"
           }
         }
       }
@@ -41,6 +41,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't reach the server."
+          }
+        }
+      }
+    },
+    "app.display-name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagination & Async Images"
           }
         }
       }
@@ -100,17 +111,6 @@
         }
       }
     },
-    "action.retry" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retry"
-          }
-        }
-      }
-    },
     "character-row.accessibility-label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -151,6 +151,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "characters.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Characters"
+          }
+        }
+      }
+    },
+    "episodes.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodes"
           }
         }
       }
