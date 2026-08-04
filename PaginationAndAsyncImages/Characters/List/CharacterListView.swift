@@ -103,6 +103,7 @@ struct CharacterListView: View {
                     NavigationLink(value: item.character) {
                         CharacterGridCard(item: item)
                     }
+                    .buttonStyle(.plain)
                     .onAppear {
                         viewModel.itemDidAppear(item)
                     }

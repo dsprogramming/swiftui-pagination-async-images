@@ -405,3 +405,16 @@ preference would remain active until SwiftUI removes the destination after the p
 
 The path stays as `@State` in the view: it is SwiftUI navigation-container mechanics,
 not feature state, paging logic, or a durable user choice that belongs in the view model.
+
+### ADR-22 — Persist only the character layout preference
+
+The selected Character list layout is a durable user preference and will be restored
+across app launches in Step 21. The decision is limited deliberately: the loaded feed,
+pagination cursor, selected status filter, failures, refresh state, and navigation path
+remain process-local.
+
+This keeps a visual preference available without turning the feature into an offline
+feed or adding durable state whose invalidation and migration are outside the exercise.
+
+The persistence mechanism and its injection seam are not decided yet. They must be
+chosen and recorded before Step 21 implementation begins.

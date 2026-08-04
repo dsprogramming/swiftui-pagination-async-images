@@ -395,6 +395,9 @@ Every step remains subject to the Definition of Done above.
   characters per row. Switching layouts does not reload or discard characters.
 - The current version filters characters by **status only**: All, Alive, Dead, and
   Unknown. Filtering is server-side, so every page belongs to the selected status.
+- Step 21 will preserve the selected character layout across app launches. Only this
+  presentation preference persists; the loaded feed, selected status filter, and
+  navigation path remain process-local.
 - Character name search is explicitly deferred; see [Deferred work](#deferred-work).
 - Episodes come from `GET /episode`. The initial Episodes tab is a paginated list;
   episode filtering and an episode detail screen are out of scope.
@@ -510,6 +513,30 @@ changing the Characters tab's state.
 
 **Criterion:** the full suite passes without real API access, and a tab switch cannot
 cross-contaminate the two resources' state.
+
+---
+
+## Step 21 — Persist the character layout preference
+
+**Goal:** restore the user's chosen list or grid layout when the app launches again,
+without introducing persistence for feed data or other transient state.
+
+**Decision to confirm before implementation:** choose the persistence boundary and
+injection seam. The behavior is approved; the storage mechanism is intentionally not
+decided yet.
+
+- [ ] Restore the last selected layout before the Characters screen is first rendered;
+  use list layout when no preference exists.
+- [ ] Persist a layout change without reloading, resetting, or otherwise changing the
+  character feed.
+- [ ] Keep the loaded items, pagination cursor, status filter, failures, refresh state,
+  and navigation path process-local.
+- [ ] Add deterministic tests using an isolated preference store, including first launch,
+  restoration, replacement of a saved value, and no cross-test leakage.
+- [ ] Add offline UI coverage that relaunches the app and verifies the restored layout.
+
+**Criterion:** after choosing Grid, terminating, and relaunching, the Characters tab
+opens in Grid; a fresh installation opens in List.
 
 ---
 
