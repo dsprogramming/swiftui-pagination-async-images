@@ -338,6 +338,37 @@ extension NetworkBoundaryTests {
             #expect(cache[CacheKey(url)] == nil)
         }
 
+        @Test("an indexed-color image is redrawn into an RGB bitmap")
+        func indexedColorImageIsRedrawnIntoRGBBitmap() throws {
+            let source = try #require(UIImage(data: try indexedColorPNGData()))
+            let sourceColorSpace = try #require(source.cgImage?.colorSpace)
+            let normalized = try #require(ImageLoader.redrawnRGBImage(from: source))
+            let normalizedColorSpace = try #require(normalized.cgImage?.colorSpace)
+
+            #expect(sourceColorSpace.model == .indexed)
+            #expect(normalizedColorSpace.model == .rgb)
+        }
+
+        @Test("an indexed-color PNG response loads successfully")
+        func indexedColorPNGResponseLoadsSuccessfully() async throws {
+            let url = try makeURL(path: "indexed.png")
+            await prepareStub(
+                .immediate(
+                    .http(
+                        statusCode: 200,
+                        body: try indexedColorPNGData()
+                    )
+                ),
+                for: url
+            )
+            let loader = makeLoader()
+
+            let image = try await loader.image(for: url)
+            let colorSpace = try #require(image.cgImage?.colorSpace)
+
+            #expect(colorSpace.model == .rgb)
+        }
+
         private func prepareStub(
             _ delivery: StubURLProtocol.Delivery,
             for url: URL
@@ -360,6 +391,14 @@ extension NetworkBoundaryTests {
                 context.fill(CGRect(x: 0, y: 0, width: 32, height: 24))
             }
             return try #require(image.jpegData(compressionQuality: 1))
+        }
+
+        private func indexedColorPNGData() throws -> Data {
+            try #require(
+                Data(
+                    base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAMAAAAoyzS7AAAAA1BMVEUAgP+x+0ocAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="
+                )
+            )
         }
     }
 }

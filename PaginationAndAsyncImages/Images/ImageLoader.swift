@@ -125,6 +125,8 @@ actor ImageLoader {
 
     /// Downloads and eagerly prepares the bitmap on the generic executor. Preparing here
     /// prevents UIKit from deferring image decoding to main-thread drawing during a scroll.
+    /// Some upstream avatars are indexed PNG data mislabeled as JPEG; those are redrawn
+    /// into a standard RGB bitmap before preparation, because UIKit cannot prepare them.
     nonisolated private static func download(
         _ url: URL,
         session: URLSession
@@ -133,11 +135,64 @@ actor ImageLoader {
         try validate(response)
         try Task.checkCancellation()
 
-        guard let image = await UIImage(data: data)?.byPreparingForDisplay() else {
+        guard let decodedImage = UIImage(data: data) else {
             throw ImageLoadError.undecodable
         }
 
-        return image
+        if decodedImage.cgImage?.colorSpace?.model == .indexed {
+            return redrawnRGBImage(from: decodedImage) ?? decodedImage
+        }
+
+        if let preparedImage = await decodedImage.byPreparingForDisplay() {
+            return preparedImage
+        }
+
+        if let rgbImage = redrawnRGBImage(from: decodedImage) {
+            return rgbImage
+        }
+
+        return decodedImage
+    }
+
+    /// Converts a decodable image with an unsupported source color space into a standard
+    /// RGB bitmap, so it can be displayed without relying on UIKit's failed preparation.
+    nonisolated static func redrawnRGBImage(from image: UIImage) -> UIImage? {
+        guard let cgImage = image.cgImage else {
+            return nil
+        }
+
+        let width = cgImage.width
+        let height = cgImage.height
+        guard width > 0, height > 0 else {
+            return nil
+        }
+
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo
+        ) else {
+            return nil
+        }
+
+        context.interpolationQuality = .high
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        guard let rgbBitmap = context.makeImage() else {
+            return nil
+        }
+
+        return UIImage(
+            cgImage: rgbBitmap,
+            scale: image.scale,
+            orientation: image.imageOrientation
+        )
     }
 
     nonisolated private static func validate(_ response: URLResponse) throws {

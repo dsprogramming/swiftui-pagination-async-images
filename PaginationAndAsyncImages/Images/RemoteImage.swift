@@ -1,8 +1,14 @@
 import SwiftUI
 import UIKit
+import OSLog
 
 @MainActor
 struct RemoteImage: View {
+    private static let logger = Logger(
+        subsystem: "com.dsprogramming.paginationandasyncimages",
+        category: "images"
+    )
+
     let url: URL
 
     @Environment(\.imageLoader) private var loader
@@ -59,6 +65,9 @@ struct RemoteImage: View {
         } catch is CancellationError {
             // Disappearance and row reuse are lifecycle events, not visible failures.
         } catch {
+            Self.logger.error(
+                "Image loading failed for \(url.absoluteString, privacy: .public): \(String(describing: error), privacy: .public)"
+            )
             phase = .failed
         }
     }
