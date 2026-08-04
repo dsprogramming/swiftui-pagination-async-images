@@ -466,12 +466,12 @@ selected status's result set.
 
 **Goal:** add a fully tested remote boundary for the Episodes tab.
 
-- [ ] Capture success, no-match, malformed, and failure fixtures for `/episode`.
-- [ ] Add the episode model, DTOs, cursor mapping, endpoint request, and service seam.
-- [ ] Map the required list fields: identifier, name, episode code, and air date.
-- [ ] Keep the character URL array at the service boundary until a later feature needs
+- [x] Capture success, no-match, malformed, and failure fixtures for `/episode`.
+- [x] Add the episode model, DTOs, cursor mapping, endpoint request, and service seam.
+- [x] Map the required list fields: identifier, name, episode code, and air date.
+- [x] Keep the character URL array at the service boundary until a later feature needs
   it; the initial episode list does not fetch episode characters.
-- [ ] Test decoding, mapping, HTTP/transport failures, cancellation, and pagination
+- [x] Test decoding, mapping, HTTP/transport failures, cancellation, and pagination
   with no real network access.
 
 **Criterion:** episode pages decode and paginate entirely through fake services and

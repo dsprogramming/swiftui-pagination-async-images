@@ -1,32 +1,7 @@
 import Foundation
 
-struct CharacterPageDTO: Decodable, Sendable {
-    private let info: InfoDTO
-    private let results: [CharacterDTO]
-
-    func model() throws(DecodingError) -> Page<Character> {
-        var characters: [Character] = []
-        characters.reserveCapacity(results.count)
-
-        for result in results {
-            characters.append(try result.model())
-        }
-
-        return Page(
-            items: characters,
-            nextPage: try parseNextPage(from: info.next),
-            totalPages: info.pages
-        )
-    }
-
-    private struct InfoDTO: Decodable, Sendable {
-        let pages: Int
-        let next: String?
-    }
-}
-
 /// Returns `nil` only when the API supplies no cursor; malformed cursor links are decoding
-/// failures so a contract change cannot silently truncate the feed.
+/// failures so a contract change cannot silently truncate a feed.
 func parseNextPage(from cursor: String?) throws(DecodingError) -> Int? {
     guard let cursor else {
         return nil

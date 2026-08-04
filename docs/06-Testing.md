@@ -65,7 +65,10 @@ The UI test gets a fake service injected through a launch argument, so the app u
 The reasons are ordinary and worth stating anyway: a test that needs the internet fails on a plane, fails when the API is down, and cannot exercise a single one of the interesting cases — a page that fails, a response that arrives after a refresh, a download cancelled mid-flight.
 The cases this project exists to test are precisely the ones the real network will not produce on demand.
 
-The captured fixture in [step 1](07-Development-Plan.md#step-1--models-dtos-and-decoding) is the one point of contact with reality, and it is a file, checked in, updated deliberately.
+Captured fixtures are the suite's points of contact with reality. They are checked in
+and updated deliberately; deliberately malformed and server-failure fixtures are small,
+local variants used only to exercise error paths that the live API cannot reliably
+produce on demand.
 
 **No `Task.sleep` in any test.** Timing-based synchronisation is how a suite becomes flaky on a loaded CI machine. Every ordering requirement is expressed by releasing a suspended stub, which is exact.
 
@@ -150,6 +153,23 @@ Against the `URLProtocol` stub and the captured fixture.
 | `Status` | `"Dead"`, `"unknown"` | `.dead`, `.unknown` |
 | `Status` | `"Schrödinger"` | `.unknown`, does not throw — [02-API-Contract §5](02-API-Contract.md#5-status-decoding) |
 | `Place` | `url` is `""` | decodes fine |
+
+### Episodes
+
+| Area | Test | Expectation |
+|---|---|---|
+| URL building | `page: 3` | path `/episode`, query `page=3`, built via `URLComponents` |
+| Mapping | captured `Pilot` record | `id`, `name`, `episodeCode`, and `airDate` map correctly; `characters` is absent from `Episode` |
+| Cursor | captured `info.next` | `nextPage == 2` |
+| Cursor | `info.next` is `null` | `nextPage == nil` |
+| Status | captured no-match `404` and synthetic `500` | `.unacceptableStatus(404)` and `.unacceptableStatus(500)` |
+| Transport | stub throws `URLError(.notConnectedToInternet)` | `.transport`, code preserved |
+| Decoding | deliberately malformed fixture | `.decoding` |
+| Cancellation | cancel a gated request | `CancellationError`, not `APIError` |
+
+`episode-page-1.json` and `episode-no-match-404.json` are reduced deterministic fixtures
+from live captures. `episode-malformed.json` and `episode-server-error-500.json` are
+authored local error fixtures; no unit test depends on live API availability.
 
 The last cursor row and the `"Schrödinger"` row are the two that look pedantic and are not.
 One turns a silent truncated feed into a visible error; the other stops one unrecognised value from destroying a whole page.

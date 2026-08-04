@@ -1,7 +1,7 @@
 # API contract
 
 This document is what `01-Specification.md` would have called a domain model, if there were a domain.
-There is not: the app owns four types with no invariants and no consistency boundaries.
+There is not: the app owns five types with no invariants and no consistency boundaries.
 What it does own is a contract with a remote service, and the interesting decisions all live at that boundary.
 
 ## 1. Source
@@ -13,11 +13,12 @@ No documented rate limit, which is not a reason to be careless: [BR-10](01-Speci
 | | |
 |---|---|
 | Base | `https://rickandmortyapi.com/api` |
-| List | `GET /character?page={n}`, with optional `status` set to `alive`, `dead`, or `unknown`; `n` is 1-based |
+| Character list | `GET /character?page={n}`, with optional `status` set to `alive`, `dead`, or `unknown`; `n` is 1-based |
+| Episode list | `GET /episode?page={n}`; `n` is 1-based |
 | Page size | 20, decided by the server ([BR-1](01-Specification.md#4-behaviour-rules)) |
 
-**The response shapes below are written from the published API and must be verified against a real captured response in [step 1](07-Development-Plan.md#step-1--models-dtos-and-decoding).**
-That capture becomes the test fixture, checked into the test target, and every decoding test runs against it.
+**The response shapes below are written from the published API and are verified against checked-in real response captures.**
+The captures become test fixtures, checked into the test target, and every decoding test runs against them.
 A contract described only in prose is a contract nobody has checked.
 
 ## 2. Response envelope
@@ -96,6 +97,25 @@ Since nothing in v1 navigates to a location, `String` is the honest type.
 > That reason does not apply: this API has no `snake_case` fields.
 > The split earns its place for the other reasons in this table — `String` → `URL`, `String` → `Status`, and dropping four unused fields — and those are the reasons the code should give.
 
+### Episodes
+
+```
+EpisodePageDTO ──┐
+  InfoDTO        ├── map ──▶ Page<Episode>
+  EpisodeDTO ────┘
+```
+
+| DTO field | Model | Why it changes |
+|---|---|---|
+| `id: Int` | `id: Int` | unchanged; `Episode` is `Identifiable` on it |
+| `name: String` | `name: String` | unchanged |
+| `episode: String` | `episodeCode: String` | a clearer app-facing name for values such as `S01E01` |
+| `air_date: String` | `airDate: String` | the initial list displays the server's human-readable value without sorting or filtering on it |
+| `characters: [String]` | — | kept inside `Episodes/Service/`; the initial list neither shows nor fetches episode characters |
+| `url`, `created` | — | not needed by the initial episode list |
+
+Episode and Character pages use the same `info.next` mapping described in [section 3](#3-the-cursor-infonext-becomes-nextpage-int). A `404` stays an `APIError.unacceptableStatus` at the service boundary; unlike status-filtered characters, the initial Episodes endpoint has no presentation-layer no-results interpretation.
+
 ## 5. `Status` decoding
 
 `Status` is `alive`, `dead`, `unknown`.
@@ -124,7 +144,7 @@ struct Page<T: Sendable>: Sendable {
 `totalPages` exists for display and for tests to assert against; **no logic branches on it**.
 Deriving "is there more" from `currentPage < totalPages` would be a second source of truth for the same fact, and two sources of truth disagree eventually.
 
-## 7. The service protocol
+## 7. The service protocols
 
 ```swift
 protocol CharacterService: Sendable {
@@ -146,6 +166,14 @@ set exhaustively, with no `default` branch — so adding a case becomes a compil
 every site that must decide what to show. The method itself uses untyped `throws` because
 it must also preserve `CancellationError`; cancellation is control flow, not an API
 failure. This is recorded in [ADR-16](03-Architecture.md#adr-16--character-service-preserves-cancellation).
+
+```swift
+protocol EpisodeService: Sendable {
+    func episodes(page: Int) async throws -> Page<Episode>
+}
+```
+
+The episode seam follows the same cancellation and `APIError` contract. It has no filter parameter because filtering is outside the initial Episodes scope.
 
 ## 8. `APIError`
 

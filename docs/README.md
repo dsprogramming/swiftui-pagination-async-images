@@ -1,13 +1,13 @@
 # Project documentation
 
-A learning iOS app showing an endless list of characters from the Rick and Morty API.
+A learning iOS app showing endless lists of characters and episodes from the Rick and Morty API.
 The point is technique, not a product: pagination, asynchronous image loading without `AsyncImage`, and an API layer over `URLSession`.
 
 | Document | Contents |
 |---|---|
 | [01 — Specification](01-Specification.md) | goal, **quality bar**, terminology, screens, behaviour rules BR-1…BR-13, error presentation, scope boundaries, done criteria |
 | [02 — API contract](02-API-Contract.md) | endpoints, the response envelope, the cursor, DTO ↔ model mapping, `Status` decoding, `APIError`, the request pipeline |
-| [03 — Architecture](03-Architecture.md) | layers and folders, dependency rules, DI, the concurrency contract, engineering standards, 22 ADRs |
+| [03 — Architecture](03-Architecture.md) | layers and folders, dependency rules, DI, the concurrency contract, engineering standards, 24 ADRs |
 | [04 — Pagination](04-Pagination.md) | the state machine, the trigger and the guard, refresh and the generation counter, retry, a table of 12 race scenarios |
 | [05 — Image loading](05-Image-Loading.md) | `CacheKey`, the memory cache, reference-counted cancellation, download and decode, `RemoteImage` |
 | [06 — Testing](06-Testing.md) | the pyramid, the two seams, the network policy, test-case tables, behaviour-rule coverage map |
@@ -25,7 +25,7 @@ See [AGENTS.md](../AGENTS.md#working-language).
 
 **Code is written at the level of a Senior iOS Engineer in production on a large product with a large team.**
 
-The feature scope is deliberately tiny — two screens, one endpoint, no auth, no persistence.
+The feature scope is deliberately tiny — two tabs, two list endpoints, no auth, no persistence.
 The engineering quality is not.
 These are different axes, and cutting the first is never permission to cut the second.
 
@@ -37,7 +37,7 @@ Concrete standards: [Architecture, section 8](03-Architecture.md#8-engineering-q
 The reference project this borrows its shape from (`RestaurantReservation`) is a DDD exercise, and its second document is 460 lines of aggregates, value objects and invariants.
 
 That chapter has no counterpart here.
-The entire model is `Character`, `Place`, `Status` and `Page<T>` — four types with no invariants, no consistency boundaries and no behaviour.
+The entire model is `Character`, `Place`, `Status`, `Episode`, and `Page<T>` — five types with no invariants, no consistency boundaries and no behaviour.
 A domain-model document would be padding.
 
 So the substance moved to where it actually lives.

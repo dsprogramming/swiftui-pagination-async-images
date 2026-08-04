@@ -27,15 +27,22 @@ PaginationAndAsyncImages/
     Endpoint.swift
     APIClient.swift
     APIError.swift
+  Model/
+    Page.swift
+    PaginationCursor.swift
   Characters/
-    Model/          Character.swift, Place.swift, Status.swift, Page.swift
-    Service/        CharacterService.swift, RemoteCharacterService.swift
+    Model/          Character.swift, Place.swift, Status.swift
+    Service/Character/
+                    CharacterService.swift, RemoteCharacterService.swift,
                     CharacterDTO.swift, CharacterPageDTO.swift
     List/           CharacterListViewModel.swift, CharacterListView.swift,
                     CharacterListItemViewState.swift, CharacterListLayout.swift,
                     CharacterRow.swift, CharacterGridCard.swift, CharacterListState.swift
     Detail/         CharacterDetailView.swift
   Episodes/
+    Model/          Episode.swift
+    Service/        EpisodeService.swift, RemoteEpisodeService.swift,
+                    EpisodeDTO.swift, EpisodePageDTO.swift
     EpisodesView.swift
   Images/
     CacheKey.swift
@@ -56,19 +63,21 @@ That is not hypothetical scaling talk — it is the test of whether the loader w
 ```
 App ──▶ everything (it is the composition root, and only it may know everything)
 Characters/List, Characters/Detail ──▶ Characters/Model, Images, DesignSystem
-Characters/Service ──▶ Characters/Model, Networking
+Characters/Service ──▶ Characters/Model, Model, Networking
+Episodes/Service ──▶ Episodes/Model, Model, Networking
 Episodes ──▶ SwiftUI
 Networking ──▶ Foundation only
 Images ──▶ Foundation, UIKit (for UIImage), SwiftUI (RemoteImage only)
 Characters/Model ──▶ Foundation only
+Episodes/Model, Model ──▶ Foundation only
 ```
 
 Rules that hold without exception:
 
-- **`Networking/` never mentions a character.** It knows about requests, responses, statuses and errors. If `Character` appears there, the layer has stopped being reusable and has become a spelling of the feature.
-- **`Characters/Model/` imports `Foundation` and nothing else.** No `SwiftUI`, no `UIKit`, no `URLSession`.
+- **`Networking/` never mentions a feature model.** It knows about requests, responses, statuses and errors. If `Character` or `Episode` appears there, the layer has stopped being reusable and has become a spelling of the feature.
+- **Model folders import `Foundation` and nothing else.** No `SwiftUI`, no `UIKit`, no `URLSession`.
 - **`Images/` never mentions a character.** Same argument as above, one folder over.
-- **A DTO never leaves `Characters/Service/`.** See [02-API-Contract, section 10](02-API-Contract.md#10-what-never-crosses-this-boundary).
+- **A DTO never leaves its feature's `Service/` folder.** See [02-API-Contract, section 10](02-API-Contract.md#10-what-never-crosses-this-boundary).
 - **A view never talks to a service.** Views talk to a view model; the view model talks to the service.
 
 With one target the compiler enforces none of this, which is a real cost and is recorded as [technical debt](07-Development-Plan.md#technical-debt-registry).
@@ -435,3 +444,15 @@ This interpretation belongs in the presentation layer: `RemoteCharacterService`
 continues to preserve HTTP semantics for all consumers, while
 `CharacterListViewModel` has the page and selected-filter context needed to choose the
 user-visible state.
+
+### ADR-24 — Pagination primitives are shared models
+
+`Page<T>` and the strict `info.next` parser serve both the Character and Episode remote
+boundaries, so they live in the top-level `Model/` folder rather than in either feature.
+They contain no presentation or resource-specific policy: `Page<T>` is a value type and
+`PaginationCursor` only turns the API cursor into the page number required for retry.
+
+The feature-specific DTOs and service protocols remain within their respective
+`Service/` folders. This shares an already-proven transport-neutral primitive without
+pre-emptively introducing the generic paginator deferred until after both resources have
+been implemented.
