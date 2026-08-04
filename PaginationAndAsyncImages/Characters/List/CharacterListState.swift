@@ -4,5 +4,6 @@ enum CharacterListState {
     case loadingNext
     case failedFirst(APIError)
     case failedNext(APIError)
+    case noResults
     case endOfFeed
 }

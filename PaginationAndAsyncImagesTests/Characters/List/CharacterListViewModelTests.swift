@@ -593,6 +593,48 @@ struct CharacterListViewModelTests {
         #expect(isLoaded(viewModel.state))
     }
 
+    @Test("a filtered first-page 404 enters the no-results state")
+    func filteredFirstPageNotFoundEntersNoResultsState() async {
+        let service = FakeCharacterService()
+        await service.stub(page: 1, filteredBy: .dead, with: .suspend)
+        await service.stub(page: 1, filteredBy: .dead, with: .failure(.unacceptableStatus(404)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.selectFilter(.dead)
+        await service.waitForRequest(page: 1, filteredBy: .dead)
+        let stateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1, filteredBy: .dead)
+        await stateChange.wait()
+
+        #expect(viewModel.itemViewStates.isEmpty)
+        #expect(isNoResults(viewModel.state))
+    }
+
+    @Test("a later-page 404 remains a recoverable failure")
+    func filteredLaterPageNotFoundRemainsFailure() async throws {
+        let service = FakeCharacterService()
+        let deadItems = characters(count: 2)
+        await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
+        await service.stub(page: 2, filteredBy: .dead, with: .suspend)
+        await service.stub(page: 2, filteredBy: .dead, with: .failure(.unacceptableStatus(404)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.selectFilter(.dead)
+        await service.waitForRequest(page: 1, filteredBy: .dead)
+        let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
+        await firstPageStateChange.wait()
+
+        let lastItem = try #require(viewModel.itemViewStates.last)
+        viewModel.itemDidAppear(lastItem)
+        await service.waitForRequest(page: 2, filteredBy: .dead)
+        let failureStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 2, filteredBy: .dead)
+        await failureStateChange.wait()
+
+        #expect(viewModel.itemViewStates.map(\.id) == deadItems.map(\.id))
+        #expect(isFailedNext(viewModel.state))
+    }
+
     private func page(items: [Character], nextPage: Int?) -> Page<Character> {
         Page(items: items, nextPage: nextPage, totalPages: nextPage == nil ? 1 : nextPage ?? 1)
     }
@@ -642,6 +684,13 @@ struct CharacterListViewModelTests {
 
     private func isLoadingFirst(_ state: CharacterListState) -> Bool {
         if case .loadingFirst = state {
+            return true
+        }
+        return false
+    }
+
+    private func isNoResults(_ state: CharacterListState) -> Bool {
+        if case .noResults = state {
             return true
         }
         return false

@@ -65,7 +65,7 @@ final class CharacterListViewModel {
                 return
             }
             load(page: page, replacingAll: false, isRefresh: false, priority: .utility)
-        case .loadingFirst, .loaded, .loadingNext, .endOfFeed:
+        case .loadingFirst, .loaded, .loadingNext, .noResults, .endOfFeed:
             break
         }
     }
@@ -114,10 +114,11 @@ final class CharacterListViewModel {
     ) {
         state = isRefresh || !replacingAll ? .loadingNext : .loadingFirst
         let loadGeneration = generation
+        let requestFilter = filter
 
-        loadTask = Task(priority: priority) { [service] in
+        loadTask = Task(priority: priority) { [service, requestFilter] in
             do {
-                let page = try await service.characters(page: page, filteredBy: filter)
+                let page = try await service.characters(page: page, filteredBy: requestFilter)
                 guard loadGeneration == self.generation else {
                     return
                 }
@@ -128,6 +129,14 @@ final class CharacterListViewModel {
                 guard loadGeneration == self.generation else {
                     return
                 }
+
+                if page == 1,
+                   requestFilter != .all,
+                   case .unacceptableStatus(404) = error {
+                    state = .noResults
+                    return
+                }
+
                 Self.logger.error("Character page request failed.")
                 state = items.isEmpty ? .failedFirst(error) : .failedNext(error)
             } catch {

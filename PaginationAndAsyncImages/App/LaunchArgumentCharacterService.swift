@@ -6,20 +6,20 @@ nonisolated struct LaunchArgumentCharacterService: CharacterService, Sendable {
 
     func characters(
         page: Int,
-        filteredBy _: CharacterStatusFilter
+        filteredBy filter: CharacterStatusFilter
     ) async throws -> Page<Character> {
         guard (1...Self.totalPages).contains(page) else {
             throw APIError.unacceptableStatus(404)
         }
 
         return Page(
-            items: characters(on: page),
+            items: characters(on: page, status: status(for: filter)),
             nextPage: page < Self.totalPages ? page + 1 : nil,
             totalPages: Self.totalPages
         )
     }
 
-    private func characters(on page: Int) -> [Character] {
+    private func characters(on page: Int, status: Status) -> [Character] {
         let firstID = (page - 1) * Self.pageSize + 1
         return (firstID..<(firstID + Self.pageSize)).map { id in
             Character(
@@ -29,7 +29,7 @@ nonisolated struct LaunchArgumentCharacterService: CharacterService, Sendable {
                     locale: .current,
                     id
                 ),
-                status: .alive,
+                status: status,
                 species: String(localized: "ui-test.character-species"),
                 gender: String(localized: "ui-test.character-gender"),
                 origin: Place(
@@ -42,6 +42,17 @@ nonisolated struct LaunchArgumentCharacterService: CharacterService, Sendable {
                 ),
                 imageURL: URL(fileURLWithPath: "/")
             )
+        }
+    }
+
+    private func status(for filter: CharacterStatusFilter) -> Status {
+        switch filter {
+        case .all, .alive:
+            .alive
+        case .dead:
+            .dead
+        case .unknown:
+            .unknown
         }
     }
 }

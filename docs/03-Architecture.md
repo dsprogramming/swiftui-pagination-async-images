@@ -418,3 +418,20 @@ feed or adding durable state whose invalidation and migration are outside the ex
 
 The persistence mechanism and its injection seam are not decided yet. They must be
 chosen and recorded before Step 21 implementation begins.
+
+### ADR-23 — A filtered first-page 404 means no results
+
+The Rick and Morty API uses the same `404 {"error":"There is nothing here"}`
+response for a query with no matching characters and for an out-of-range page. For a
+selected status filter, the first page has no cursor provenance and a 404 therefore
+means the selected filter has no matches. The character list presents an intentional
+no-results state in that one case.
+
+Every other 404 remains `APIError.unacceptableStatus` and is presented as a
+recoverable error. In particular, later pages always come from the server's `info.next`
+cursor, so a 404 there is unexpected rather than evidence of an empty feed.
+
+This interpretation belongs in the presentation layer: `RemoteCharacterService`
+continues to preserve HTTP semantics for all consumers, while
+`CharacterListViewModel` has the page and selected-filter context needed to choose the
+user-visible state.

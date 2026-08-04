@@ -448,13 +448,13 @@ scroll position where SwiftUI permits it, and next-page cursor stay intact.
 **Goal:** filter the complete character result set by status, not merely the pages
 already loaded on screen.
 
-- [ ] Introduce the four filter choices: All, Alive, Dead, and Unknown.
-- [ ] Send the selected status as the API's `status` query parameter; All omits it.
-- [ ] A filter change cancels the active load, advances the generation, resets paging,
+- [x] Introduce the four filter choices: All, Alive, Dead, and Unknown.
+- [x] Send the selected status as the API's `status` query parameter; All omits it.
+- [x] A filter change cancels the active load, advances the generation, resets paging,
   and requests page 1 for the new selection.
-- [ ] Present an intentional no-results state separately from a recoverable error.
-- [ ] Preserve the selected list/grid layout while filtering.
-- [ ] Add tests for query construction, page reset, cancellation/stale-result races,
+- [x] Present an intentional no-results state separately from a recoverable error.
+- [x] Preserve the selected list/grid layout while filtering.
+- [x] Add tests for query construction, page reset, cancellation/stale-result races,
   no results, retry, and offline UI selection.
 
 **Criterion:** no response belonging to the previous status can overwrite the newly

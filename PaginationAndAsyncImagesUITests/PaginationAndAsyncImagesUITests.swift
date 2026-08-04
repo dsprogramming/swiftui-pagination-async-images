@@ -68,6 +68,22 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     }
 
     @MainActor
+    func testSelectingAStatusFilterReloadsTheOfflineCharacterFeed() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
+        app.launch()
+
+        let filterMenu = app.buttons["character-status-filter-menu"]
+        XCTAssertTrue(filterMenu.waitForExistence(timeout: 5))
+        filterMenu.tap()
+        app.buttons["Dead"].tap()
+
+        let firstCharacter = app.buttons["character-list-item-1"]
+        XCTAssertTrue(firstCharacter.waitForExistence(timeout: 5))
+        XCTAssertEqual(firstCharacter.label, "UI Test Character 1, UI Test Species, Dead")
+    }
+
+    @MainActor
     func testPushingCharacterDetailHidesTheTabBar() throws {
         let app = XCUIApplication()
         app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")

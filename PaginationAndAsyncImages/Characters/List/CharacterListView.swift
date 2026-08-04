@@ -21,6 +21,9 @@ struct CharacterListView: View {
                         retry: viewModel.retry
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .noResults:
+                    NoResultsView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .loaded, .loadingNext, .failedNext, .endOfFeed:
                     feed
                 }
@@ -30,6 +33,36 @@ struct CharacterListView: View {
             }
             .navigationTitle(String(localized: "characters.title"))
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Picker(
+                            String(localized: "character-list.status-filter-menu"),
+                            selection: Binding(
+                                get: { viewModel.filter },
+                                set: { viewModel.selectFilter($0) }
+                            )
+                        ) {
+                            Text(String(localized: "character-list.status-filter.all"))
+                                .tag(CharacterStatusFilter.all)
+
+                            Text(String(localized: "character-list.status-filter.alive"))
+                                .tag(CharacterStatusFilter.alive)
+
+                            Text(String(localized: "character-list.status-filter.dead"))
+                                .tag(CharacterStatusFilter.dead)
+
+                            Text(String(localized: "character-list.status-filter.unknown"))
+                                .tag(CharacterStatusFilter.unknown)
+                        }
+                    } label: {
+                        Label(
+                            String(localized: "character-list.status-filter-menu"),
+                            systemImage: "line.3.horizontal.decrease.circle"
+                        )
+                    }
+                    .accessibilityIdentifier("character-status-filter-menu")
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Picker(
@@ -129,7 +162,7 @@ struct CharacterListView: View {
                 message: error.userFacingMessage,
                 retry: viewModel.retry
             )
-        case .loadingFirst, .loaded, .failedFirst, .endOfFeed:
+        case .loadingFirst, .loaded, .failedFirst, .noResults, .endOfFeed:
             EmptyView()
         }
     }

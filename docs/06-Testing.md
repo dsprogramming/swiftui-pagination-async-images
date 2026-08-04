@@ -116,6 +116,19 @@ Each of these suspends the fake, acts, then releases in a chosen order.
 Row two is the reason the generation counter exists ([ADR-08](03-Architecture.md#adr-08--generation-counter-not-cancellation-alone)).
 Delete the generation comparison and it is the only test that goes red — which is exactly what a good test for a subtle rule looks like.
 
+### Status filtering
+
+| Test | Expectation |
+|---|---|
+| All filter | The request omits `status` entirely |
+| Alive, Dead, Unknown filters | Each request sends the matching lowercase `status` query parameter |
+| Filter change | Cancels the active request, advances the generation, clears paging, and requests page 1 for the new filter |
+| Stale response | A response for the prior filter cannot overwrite the new result set |
+| Filtered first-page 404 | Becomes the intentional no-results state ([ADR-23](03-Architecture.md#adr-23--a-filtered-first-page-404-means-no-results)) |
+| Later-page 404 | Remains an inline recoverable failure |
+| Retry | Reuses the selected filter and the failed page |
+| Offline UI | Selecting a filter reloads status-specific fixture rows without network access |
+
 ## 5. API layer test cases
 
 Against the `URLProtocol` stub and the captured fixture.

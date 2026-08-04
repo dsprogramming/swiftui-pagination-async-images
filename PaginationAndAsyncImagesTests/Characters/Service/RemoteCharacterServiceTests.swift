@@ -22,16 +22,26 @@ extension NetworkBoundaryTests {
         #expect(await StubURLProtocol.requestCount(for: url) == 1)
     }
 
-    @Test("a status filter adds its status query parameter")
-    func statusFilterAddsStatusQueryParameter() async throws {
-        let url = try requestURL(page: 3, status: "alive")
+    @Test(
+        "a status filter adds its status query parameter",
+        arguments: [
+            (CharacterStatusFilter.alive, "alive"),
+            (.dead, "dead"),
+            (.unknown, "unknown")
+        ]
+    )
+    func statusFilterAddsStatusQueryParameter(
+        filter: CharacterStatusFilter,
+        status: String
+    ) async throws {
+        let url = try requestURL(page: 3, status: status)
         await StubURLProtocol.reset()
         await StubURLProtocol.stub(
             .immediate(.http(statusCode: 200, body: try FixtureLoader.data(named: "character-page-1"))),
             for: url
         )
 
-        _ = try await makeService().characters(page: 3, filteredBy: .alive)
+        _ = try await makeService().characters(page: 3, filteredBy: filter)
 
         #expect(await StubURLProtocol.requestCount(for: url) == 1)
     }

@@ -13,7 +13,7 @@ No documented rate limit, which is not a reason to be careless: [BR-10](01-Speci
 | | |
 |---|---|
 | Base | `https://rickandmortyapi.com/api` |
-| List | `GET /character?page={n}`, `n` is 1-based |
+| List | `GET /character?page={n}`, with optional `status` set to `alive`, `dead`, or `unknown`; `n` is 1-based |
 | Page size | 20, decided by the server ([BR-1](01-Specification.md#4-behaviour-rules)) |
 
 **The response shapes below are written from the published API and must be verified against a real captured response in [step 1](07-Development-Plan.md#step-1--models-dtos-and-decoding).**
@@ -39,6 +39,12 @@ The API answers `404` with `{"error": "There is nothing here"}`, not an empty `r
 The app should never see this, because it follows the cursor and stops when it is `nil` ([BR-4](01-Specification.md#4-behaviour-rules)).
 Therefore a `404` on a page request is treated as an ordinary `unacceptableStatus` error and surfaced to the user — **not** silently reinterpreted as the end of the feed.
 Swallowing it would turn a cursor bug into an invisible truncated list, which is the worst possible failure mode for a paginated feed.
+
+The one presentation-layer exception is a `404` for page 1 of a selected status
+filter: because the API makes no distinction between an unmatched filter and an
+out-of-range page, that context represents an intentional no-results state. The
+service still exposes the HTTP response as `APIError.unacceptableStatus`; the view
+model makes the user-visible interpretation ([ADR-23](03-Architecture.md#adr-23--a-filtered-first-page-404-means-no-results)).
 
 ## 3. The cursor: `info.next` becomes `nextPage: Int?`
 
@@ -122,11 +128,16 @@ Deriving "is there more" from `currentPage < totalPages` would be a second sourc
 
 ```swift
 protocol CharacterService: Sendable {
-    func characters(page: Int) async throws -> Page<Character>
+    func characters(
+        page: Int,
+        filteredBy filter: CharacterStatusFilter
+    ) async throws -> Page<Character>
 }
 ```
 
-One method.
+One method. `CharacterStatusFilter.all` omits `status`; the other cases send their
+lowercase API values. Each selected filter therefore owns a distinct server-paginated
+feed rather than filtering previously loaded local pages.
 It is a `protocol` for exactly one reason: so the tests above the network can substitute a fake ([06-Testing, section 2](06-Testing.md#2-the-two-seams)).
 It is `Sendable` and `nonisolated` so that nothing about it drags work onto the main actor.
 
