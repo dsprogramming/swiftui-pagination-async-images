@@ -4,7 +4,10 @@ nonisolated struct LaunchArgumentCharacterService: CharacterService, Sendable {
     private static let pageSize = 20
     private static let totalPages = 2
 
-    func characters(page: Int) async throws -> Page<Character> {
+    func characters(
+        page: Int,
+        filteredBy _: CharacterStatusFilter
+    ) async throws -> Page<Character> {
         guard (1...Self.totalPages).contains(page) else {
             throw APIError.unacceptableStatus(404)
         }

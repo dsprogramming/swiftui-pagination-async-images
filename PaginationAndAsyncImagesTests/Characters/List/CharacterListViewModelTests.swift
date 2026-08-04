@@ -484,6 +484,115 @@ struct CharacterListViewModelTests {
         await service.release(page: 2)
     }
 
+    @Test("selecting a new filter resets paging and requests its first page")
+    func selectingNewFilterResetsPagingAndRequestsFirstPage() async {
+        let service = FakeCharacterService()
+        let allItems = characters(count: 2)
+        let deadItems = characters(startingAt: 100, count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: allItems, nextPage: 2)))
+        await service.stub(page: 1, filteredBy: .dead, with: .suspend)
+        await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let initialStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await initialStateChange.wait()
+        viewModel.selectLayout(.grid)
+
+        viewModel.selectFilter(.dead)
+        await service.waitForRequest(page: 1, filteredBy: .dead)
+
+        #expect(viewModel.filter == .dead)
+        #expect(viewModel.layout == .grid)
+        #expect(viewModel.itemViewStates.isEmpty)
+        #expect(isLoadingFirst(viewModel.state))
+        #expect(
+            await service.requestedRequests == [
+                CharacterRequest(page: 1, filter: .all),
+                CharacterRequest(page: 1, filter: .dead)
+            ]
+        )
+
+        let filteredStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1, filteredBy: .dead)
+        await filteredStateChange.wait()
+
+        #expect(viewModel.itemViewStates.map(\.id) == deadItems.map(\.id))
+        #expect(isLoaded(viewModel.state))
+    }
+
+    @Test("selecting the active filter does not start a request")
+    func selectingActiveFilterDoesNotStartRequest() async {
+        let service = FakeCharacterService()
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.selectFilter(.all)
+
+        #expect(viewModel.filter == .all)
+        #expect(await service.requestedRequests.isEmpty)
+    }
+
+    @Test("a stale response from the previous filter is discarded")
+    func staleResponseFromPreviousFilterIsDiscarded() async {
+        let service = FakeCharacterService()
+        let staleItems = characters(count: 2)
+        let deadItems = characters(startingAt: 100, count: 2)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: staleItems, nextPage: 2)))
+        await service.stub(page: 1, filteredBy: .dead, with: .suspend)
+        await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        viewModel.selectFilter(.dead)
+        await service.waitForRequest(page: 1, filteredBy: .dead)
+
+        let filteredStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await service.release(page: 1, filteredBy: .dead)
+        await filteredStateChange.wait()
+
+        #expect(viewModel.filter == .dead)
+        #expect(viewModel.itemViewStates.map(\.id) == deadItems.map(\.id))
+        #expect(isLoaded(viewModel.state))
+    }
+
+    @Test("retrying a filtered first-page failure uses the selected filter")
+    func retryingFilteredFirstPageFailureUsesSelectedFilter() async {
+        let service = FakeCharacterService()
+        let deadItems = characters(startingAt: 100, count: 2)
+        await service.stub(page: 1, filteredBy: .dead, with: .suspend)
+        await service.stub(page: 1, filteredBy: .dead, with: .failure(.unacceptableStatus(500)))
+        await service.stub(page: 1, filteredBy: .dead, with: .suspend)
+        await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
+        let viewModel = CharacterListViewModel(service: service)
+
+        viewModel.selectFilter(.dead)
+        await service.waitForRequest(page: 1, filteredBy: .dead)
+        let failureStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1, filteredBy: .dead)
+        await failureStateChange.wait()
+        viewModel.retry()
+        await service.waitForRequest(page: 1, filteredBy: .dead, count: 2)
+
+        let successStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1, filteredBy: .dead)
+        await successStateChange.wait()
+
+        #expect(
+            await service.requestedRequests == [
+                CharacterRequest(page: 1, filter: .dead),
+                CharacterRequest(page: 1, filter: .dead)
+            ]
+        )
+        #expect(viewModel.itemViewStates.map(\.id) == deadItems.map(\.id))
+        #expect(isLoaded(viewModel.state))
+    }
+
     private func page(items: [Character], nextPage: Int?) -> Page<Character> {
         Page(items: items, nextPage: nextPage, totalPages: nextPage == nil ? 1 : nextPage ?? 1)
     }

@@ -8,27 +8,36 @@ actor FakeCharacterService: CharacterService {
         case suspend
     }
 
-    private var responses: [Int: [Response]] = [:]
-    private var requests: [Int] = []
-    private var requestWaiters: [Int: [RequestWaiter]] = [:]
-    private var continuations: [Int: [CheckedContinuation<Result<Page<Character>, APIError>, Never>]] = [:]
+    private var responses: [CharacterRequest: [Response]] = [:]
+    private var requests: [CharacterRequest] = []
+    private var requestWaiters: [CharacterRequest: [RequestWaiter]] = [:]
+    private var continuations: [CharacterRequest: [CheckedContinuation<Result<Page<Character>, APIError>, Never>]] = [:]
 
-    func stub(page: Int, with response: Response) {
-        responses[page, default: []].append(response)
+    func stub(
+        page: Int,
+        filteredBy filter: CharacterStatusFilter = .all,
+        with response: Response
+    ) {
+        let request = CharacterRequest(page: page, filter: filter)
+        responses[request, default: []].append(response)
     }
 
-    func characters(page: Int) async throws -> Page<Character> {
-        requests.append(page)
-        let waiters = requestWaiters[page] ?? []
-        let receivedRequestCount = requests.count(where: { $0 == page })
+    func characters(
+        page: Int,
+        filteredBy filter: CharacterStatusFilter
+    ) async throws -> Page<Character> {
+        let request = CharacterRequest(page: page, filter: filter)
+        requests.append(request)
+        let waiters = requestWaiters[request] ?? []
+        let receivedRequestCount = requests.count(where: { $0 == request })
         let readyWaiters = waiters.filter { $0.requestCount <= receivedRequestCount }
         let pendingWaiters = waiters.filter { $0.requestCount > receivedRequestCount }
-        requestWaiters[page] = pendingWaiters
+        requestWaiters[request] = pendingWaiters
         for waiter in readyWaiters {
             waiter.continuation.resume()
         }
 
-        let response = dequeueResponse(for: page)
+        let response = dequeueResponse(for: request)
 
         switch response {
         case let .page(result):
@@ -37,37 +46,47 @@ actor FakeCharacterService: CharacterService {
             throw error
         case .suspend:
             let result: Result<Page<Character>, APIError> = await withCheckedContinuation { continuation in
-                continuations[page, default: []].append(continuation)
+                continuations[request, default: []].append(continuation)
             }
             return try result.get()
         }
     }
 
     var requestedPages: [Int] {
+        requests.map(\.page)
+    }
+
+    var requestedRequests: [CharacterRequest] {
         requests
     }
 
-    func waitForRequest(page: Int, count requestCount: Int = 1) async {
-        if requests.count(where: { $0 == page }) >= requestCount {
+    func waitForRequest(
+        page: Int,
+        filteredBy filter: CharacterStatusFilter = .all,
+        count requestCount: Int = 1
+    ) async {
+        let request = CharacterRequest(page: page, filter: filter)
+        if requests.count(where: { $0 == request }) >= requestCount {
             return
         }
 
         await withCheckedContinuation { continuation in
-            requestWaiters[page, default: []].append(
+            requestWaiters[request, default: []].append(
                 RequestWaiter(requestCount: requestCount, continuation: continuation)
             )
         }
     }
 
-    func release(page: Int) {
-        guard var pageContinuations = continuations[page], !pageContinuations.isEmpty else {
+    func release(page: Int, filteredBy filter: CharacterStatusFilter = .all) {
+        let request = CharacterRequest(page: page, filter: filter)
+        guard var requestContinuations = continuations[request], !requestContinuations.isEmpty else {
             return
         }
 
-        let continuation = pageContinuations.removeFirst()
-        continuations[page] = pageContinuations
+        let continuation = requestContinuations.removeFirst()
+        continuations[request] = requestContinuations
 
-        switch dequeueResponse(for: page) {
+        switch dequeueResponse(for: request) {
         case let .page(result):
             continuation.resume(returning: .success(result))
         case let .failure(error):
@@ -77,13 +96,13 @@ actor FakeCharacterService: CharacterService {
         }
     }
 
-    private func dequeueResponse(for page: Int) -> Response {
-        guard var pageResponses = responses[page], !pageResponses.isEmpty else {
+    private func dequeueResponse(for request: CharacterRequest) -> Response {
+        guard var requestResponses = responses[request], !requestResponses.isEmpty else {
             return .failure(.transport(URLError(.resourceUnavailable)))
         }
 
-        let response = pageResponses.removeFirst()
-        responses[page] = pageResponses
+        let response = requestResponses.removeFirst()
+        responses[request] = requestResponses
         return response
     }
 

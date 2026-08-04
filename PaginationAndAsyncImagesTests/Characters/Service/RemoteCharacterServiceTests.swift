@@ -5,8 +5,8 @@ import Testing
 extension NetworkBoundaryTests {
     @Suite("RemoteCharacterService")
     struct RemoteCharacterServiceTests {
-    @Test("a successful response maps the captured page and uses the requested page")
-    func successfulResponseMapsCapturedPage() async throws {
+    @Test("the All filter omits the status query parameter")
+    func allFilterOmitsStatusQueryParameter() async throws {
         let url = try requestURL(page: 3)
         await StubURLProtocol.reset()
         await StubURLProtocol.stub(
@@ -14,11 +14,25 @@ extension NetworkBoundaryTests {
             for: url
         )
 
-        let page = try await makeService().characters(page: 3)
+        let page = try await makeService().characters(page: 3, filteredBy: .all)
 
         #expect(page.items.count == 20)
         #expect(page.items.first?.name == "Rick Sanchez")
         #expect(page.nextPage == 2)
+        #expect(await StubURLProtocol.requestCount(for: url) == 1)
+    }
+
+    @Test("a status filter adds its status query parameter")
+    func statusFilterAddsStatusQueryParameter() async throws {
+        let url = try requestURL(page: 3, status: "alive")
+        await StubURLProtocol.reset()
+        await StubURLProtocol.stub(
+            .immediate(.http(statusCode: 200, body: try FixtureLoader.data(named: "character-page-1"))),
+            for: url
+        )
+
+        _ = try await makeService().characters(page: 3, filteredBy: .alive)
+
         #expect(await StubURLProtocol.requestCount(for: url) == 1)
     }
 
@@ -32,7 +46,7 @@ extension NetworkBoundaryTests {
         )
 
         let error = await #expect(throws: APIError.self) {
-            _ = try await makeService().characters(page: 1)
+            _ = try await makeService().characters(page: 1, filteredBy: .all)
         }
 
         guard let error, case let .unacceptableStatus(receivedStatusCode) = error else {
@@ -53,7 +67,7 @@ extension NetworkBoundaryTests {
         )
 
         let error = await #expect(throws: APIError.self) {
-            _ = try await makeService().characters(page: 1)
+            _ = try await makeService().characters(page: 1, filteredBy: .all)
         }
 
         guard let error, case let .transport(urlError) = error else {
@@ -74,7 +88,7 @@ extension NetworkBoundaryTests {
         )
 
         let error = await #expect(throws: APIError.self) {
-            _ = try await makeService().characters(page: 1)
+            _ = try await makeService().characters(page: 1, filteredBy: .all)
         }
 
         guard let error, case .decoding = error else {
@@ -92,7 +106,7 @@ extension NetworkBoundaryTests {
             for: url
         )
 
-        let page = try await makeService().characters(page: 1)
+        let page = try await makeService().characters(page: 1, filteredBy: .all)
 
         #expect(page.nextPage == nil)
     }
@@ -112,7 +126,7 @@ extension NetworkBoundaryTests {
         )
 
         let error = await #expect(throws: APIError.self) {
-            _ = try await makeService().characters(page: 1)
+            _ = try await makeService().characters(page: 1, filteredBy: .all)
         }
 
         guard let error, case .decoding = error else {
@@ -131,7 +145,7 @@ extension NetworkBoundaryTests {
         )
 
         let task = Task {
-            try await makeService().characters(page: 1)
+            try await makeService().characters(page: 1, filteredBy: .all)
         }
 
         await StubURLProtocol.waitForRequest(for: url)
@@ -152,11 +166,17 @@ extension NetworkBoundaryTests {
         )
     }
 
-    private func requestURL(page: Int) throws -> URL {
+    private func requestURL(page: Int, status: String? = nil) throws -> URL {
         let baseURL = try #require(URL(string: "https://example.com/api"))
+        var queryItems = [URLQueryItem(name: "page", value: String(page))]
+
+        if let status {
+            queryItems.append(URLQueryItem(name: "status", value: status))
+        }
+
         let endpoint = Endpoint(
             path: "character",
-            queryItems: [URLQueryItem(name: "page", value: String(page))]
+            queryItems: queryItems
         )
         return try #require(endpoint.url(relativeTo: baseURL))
     }

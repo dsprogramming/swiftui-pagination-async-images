@@ -12,6 +12,7 @@ final class CharacterListViewModel {
     private var items: [Character] = []
     private(set) var state: CharacterListState = .loadingFirst
     private(set) var layout: CharacterListLayout = .list
+    private(set) var filter: CharacterStatusFilter = .all
 
     private var nextPage: Int? = 1
     /// Identifies the current load so completions from cancelled, superseded tasks cannot mutate UI state.
@@ -88,6 +89,22 @@ final class CharacterListViewModel {
         
         loadNextPageIfNeeded()
     }
+    
+    func selectFilter(_ filter: CharacterStatusFilter) {
+        guard filter != self.filter else {
+            return
+        }
+
+        loadTask?.cancel()
+        generation += 1
+
+        self.filter = filter
+        items = []
+        nextPage = 1
+        state = .loadingFirst
+
+        loadFirstPage()
+    }
 
     private func load(
         page: Int,
@@ -100,7 +117,7 @@ final class CharacterListViewModel {
 
         loadTask = Task(priority: priority) { [service] in
             do {
-                let page = try await service.characters(page: page)
+                let page = try await service.characters(page: page, filteredBy: filter)
                 guard loadGeneration == self.generation else {
                     return
                 }

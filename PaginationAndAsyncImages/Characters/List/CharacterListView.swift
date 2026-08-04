@@ -93,7 +93,10 @@ struct CharacterListView: View {
     private var gridFeed: some View {
         ScrollView {
             LazyVGrid(
-                columns: [GridItem(.flexible()), GridItem(.flexible())],
+                columns: [
+                    GridItem(.flexible(), alignment: .top),
+                    GridItem(.flexible(), alignment: .top)
+                ],
                 spacing: 16
             ) {
                 ForEach(viewModel.itemViewStates) { item in
