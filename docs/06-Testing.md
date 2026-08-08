@@ -111,6 +111,7 @@ Each of these suspends the fake, acts, then releases in a chosen order.
 |---|---|
 | Refresh while page 3 in flight; page 3 released after | page 3's result discarded; items are the new page 1 only |
 | Refresh while page 3 in flight; page 3 released **before** page 1 | still discarded |
+| Refresh starts | state is `.refreshing`; existing items remain visible |
 | Refresh replaces rather than appends | item count equals one page, not two |
 | Refresh fails | `.failedNext`; `items` and cursor both unchanged |
 | Two refreshes in a row | the first is discarded; only the second's items are applied |
@@ -131,6 +132,27 @@ Delete the generation comparison and it is the only test that goes red — which
 | Later-page 404 | Remains an inline recoverable failure |
 | Retry | Reuses the selected filter and the failed page |
 | Offline UI | Selecting a filter reloads status-specific fixture rows without network access |
+
+### Episode list state-machine comparison
+
+The Episode list repeats the pagination tests through its independent `LoadKind` and
+`Phase` implementation rather than reusing Character test helpers.
+
+| Test | Expectation |
+|---|---|
+| First load called twice | only page 1 is requested once |
+| Successful first page | display-ready episode states are exposed and state becomes `.loaded` |
+| Last item appears | the cursor page is requested and appended |
+| Last item appears repeatedly while loading | one next-page request |
+| Cursor is `nil` | `.endOfFeed`; later appearances make no request |
+| First page fails, then Retry | `.failedFirst`; Retry repeats `.first` |
+| Next page fails, then Retry | existing rows survive; Retry repeats `.next` |
+| Refresh starts and succeeds | `.refreshing` retains rows, then page 1 replaces them |
+| Superseded next page completes | generation mismatch discards it without leaving `.refreshing` |
+| Refresh fails, then Retry | `.failedNext`; Retry repeats `.refresh` and requests page 1 |
+
+The final row deliberately differs from Characters and pins the operation-oriented
+retry semantics selected in [ADR-26](03-Architecture.md#adr-26--episodes-separates-load-intent-from-presentation-state).
 
 ## 5. API layer test cases
 

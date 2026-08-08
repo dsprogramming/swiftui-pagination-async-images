@@ -175,7 +175,8 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 
 - [x] `generation`, incremented by `refresh()`, compared at every completion.
 - [x] `refresh()` per [04-Pagination, section 5](04-Pagination.md#5-refresh): cancel, bump, load page 1, `await` the task.
-- [x] Refresh enters `loadingNext`, not `loadingFirst` — the list must not blank out.
+- [x] Refresh enters explicit `refreshing`, not a page-loading state — the list stays
+  visible without showing the pagination footer.
 - [x] Refresh does not clear `items`, does not reset `nextPage`, does not touch the image cache.
 - [x] Tests: the refresh-race table in [06-Testing, section 4](06-Testing.md#4-pagination-test-cases).
 
@@ -484,14 +485,22 @@ the existing `URLProtocol` test seam.
 **Goal:** deliver the second tab's list experience with the same correctness rules as
 Characters.
 
-- [ ] Add an Episodes view model and its explicit loading, next-page, failure, retry,
+**Files:** `Episodes/List/` — `EpisodeListView.swift`, `EpisodeListViewModel.swift`,
+`EpisodeListState.swift`, `EpisodeListItemViewState.swift`, and `EpisodeRow.swift`.
+
+**Implementation comparison:** Episodes uses private `LoadKind` and `Phase` enums and
+derives its public presentation state, while Characters keeps its direct state-machine
+implementation. Do not extract a generic paginator until the Step 20 review compares
+both tested approaches ([ADR-26](03-Architecture.md#adr-26--episodes-separates-load-intent-from-presentation-state)).
+
+- [x] Add an Episodes view model and its explicit loading, next-page, failure, retry,
   refresh, and end-of-feed states.
-- [ ] Add episode rows showing episode code, title, and air date.
-- [ ] Implement last-item pagination, pull-to-refresh, full-screen first-page errors,
+- [x] Add episode rows showing episode code, title, and air date.
+- [x] Implement last-item pagination, pull-to-refresh, full-screen first-page errors,
   and inline later-page errors.
-- [ ] Keep the Episodes tab list-only; do not add episode search, filters, or detail
+- [x] Keep the Episodes tab list-only; do not add episode search, filters, or detail
   navigation in this version.
-- [ ] Test request sequencing and all pagination races independently of Characters.
+- [x] Test request sequencing and all pagination races independently of Characters.
 
 **Criterion:** all episode pages can be loaded, refreshed, and retried offline without
 changing the Characters tab's state.
@@ -502,8 +511,10 @@ changing the Characters tab's state.
 
 **Goal:** prove the expanded app works as one offline, accessible experience.
 
-- [ ] Extend the launch-argument fixture services to cover Characters layouts,
+- [x] Extend the launch-argument fixture services to cover Characters layouts,
   status-filtered character pages, and paginated Episodes pages.
+- [ ] Rename the shared launch argument so it no longer describes only the Character
+  fixture service.
 - [ ] Add UI tests for list/grid switching, status filtering, tab switching, and
   episode pagination.
 - [ ] Verify accessibility labels, identifiers, Dynamic Type, and dark mode for both

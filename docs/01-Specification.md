@@ -82,7 +82,8 @@ Words that must **not** appear in the code: `Manager`, `Helper`, `Util`, `Mock`,
 - Pull-to-refresh.
 - Tapping a row opens the detail screen.
 
-Screen states: `loadingFirst`, `loaded`, `loadingNext`, `failedFirst`, `failedNext`, `endOfFeed`.
+Screen states: `loadingFirst`, `loaded`, `loadingNext`, `refreshing`, `failedFirst`,
+`failedNext`, `noResults`, `endOfFeed`.
 The full state table and the legal transitions are in [04-Pagination, section 2](04-Pagination.md#2-state-and-transitions).
 
 ### 3.2 Character detail

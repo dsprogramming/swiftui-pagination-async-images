@@ -45,8 +45,10 @@ enum CharacterListState {
     case loadingFirst
     case loaded
     case loadingNext
+    case refreshing
     case failedFirst(APIError)
     case failedNext(APIError)
+    case noResults
     case endOfFeed
 }
 ```
@@ -62,14 +64,18 @@ enum CharacterListState {
 | `loadingNext` | page fails | `failedNext` | unchanged |
 | `failedFirst` | Retry | `loadingFirst` | unchanged (empty) |
 | `failedNext` | Retry | `loadingNext` | unchanged |
-| any | refresh starts | `loadingNext` | unchanged, still displayed |
-| refresh | page 1 succeeds | `loaded` / `endOfFeed` | **replaced** |
-| refresh | page 1 fails | `failedNext` | unchanged |
+| any | refresh starts | `refreshing` | unchanged, still displayed |
+| `refreshing` | page 1 succeeds | `loaded` / `endOfFeed` | **replaced** |
+| `refreshing` | page 1 fails | `failedNext` | unchanged |
 | any | stale-generation result arrives | *no transition* | unchanged |
 
 Two rows deserve their own note.
 
-**Refresh enters `loadingNext`, not `loadingFirst`.** `loadingFirst` renders a full-screen spinner, and a refresh must not blank out a list the user is looking at ([BR-7](01-Specification.md#4-behaviour-rules)). The pull gesture supplies its own indicator; the screen stays on the old content until the new page 1 arrives.
+**Refresh enters `refreshing`, not either page-loading state.** `loadingFirst` renders a
+full-screen spinner, and a refresh must not blank out a list the user is looking at
+([BR-7](01-Specification.md#4-behaviour-rules)). `loadingNext` renders the pagination
+footer, while the pull gesture already supplies its own indicator. The explicit state
+keeps the old content visible without showing two loading indicators ([ADR-25](03-Architecture.md#adr-25--refresh-has-an-explicit-presentation-state)).
 
 **A stale result is not a transition.** It is not an error, not a success, and not a cancellation the view needs to know about. It is discarded, and `state` is not touched — because by then `state` belongs to a newer load.
 
@@ -119,7 +125,11 @@ private func load(
     isRefresh: Bool,
     priority: TaskPriority
 ) {
-    state = isRefresh || !replacingAll ? .loadingNext : .loadingFirst
+    if isRefresh {
+        state = .refreshing
+    } else {
+        state = replacingAll ? .loadingFirst : .loadingNext
+    }
 
     let generation = self.generation
     loadTask = Task(priority: priority) { [service] in
@@ -189,7 +199,7 @@ func retry() {
     case .failedNext:
         guard let page = nextPage else { return }
         load(page: page, replacingAll: false, isRefresh: false, priority: .utility)
-    case .loadingFirst, .loaded, .loadingNext, .endOfFeed:
+    case .loadingFirst, .loaded, .loadingNext, .refreshing, .noResults, .endOfFeed:
         break
     }
 }

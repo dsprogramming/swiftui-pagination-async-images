@@ -64,6 +64,9 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
         app.buttons["Grid"].tap()
 
         XCTAssertTrue(app.scrollViews["character-grid"].waitForExistence(timeout: 5))
+        for _ in 0..<8 where !secondPageCharacter.exists {
+            app.swipeUp()
+        }
         XCTAssertTrue(secondPageCharacter.waitForExistence(timeout: 5))
     }
 

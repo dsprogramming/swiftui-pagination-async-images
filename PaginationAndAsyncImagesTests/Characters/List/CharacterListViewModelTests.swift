@@ -304,7 +304,7 @@ struct CharacterListViewModelTests {
         await service.release(page: 3)
 
         #expect(viewModel.itemViewStates.map(\.id) == (initialItems + secondPageItems).map(\.id))
-        #expect(isLoadingNext(viewModel.state))
+        #expect(isRefreshing(viewModel.state))
 
         let refreshedStateChange = CharacterListStateObserver(observing: viewModel)
         await service.release(page: 1)
@@ -334,7 +334,7 @@ struct CharacterListViewModelTests {
         let refreshTask = Task { await viewModel.refresh() }
         await service.waitForRequest(page: 1, count: 2)
 
-        #expect(isLoadingNext(viewModel.state))
+        #expect(isRefreshing(viewModel.state))
         #expect(viewModel.itemViewStates.map(\.id) == initialItems.map(\.id))
 
         let refreshedStateChange = CharacterListStateObserver(observing: viewModel)
@@ -433,7 +433,7 @@ struct CharacterListViewModelTests {
                 confirmRefreshCompletion()
             }
             await service.waitForRequest(page: 1, count: 2)
-            #expect(isLoadingNext(viewModel.state))
+            #expect(isRefreshing(viewModel.state))
 
             await service.release(page: 1)
             await refreshTask.value
@@ -614,6 +614,7 @@ struct CharacterListViewModelTests {
     func filteredLaterPageNotFoundRemainsFailure() async throws {
         let service = FakeCharacterService()
         let deadItems = characters(count: 2)
+        await service.stub(page: 1, filteredBy: .dead, with: .suspend)
         await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
         await service.stub(page: 2, filteredBy: .dead, with: .suspend)
         await service.stub(page: 2, filteredBy: .dead, with: .failure(.unacceptableStatus(404)))
@@ -622,6 +623,7 @@ struct CharacterListViewModelTests {
         viewModel.selectFilter(.dead)
         await service.waitForRequest(page: 1, filteredBy: .dead)
         let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1, filteredBy: .dead)
         await firstPageStateChange.wait()
 
         let lastItem = try #require(viewModel.itemViewStates.last)
@@ -670,6 +672,13 @@ struct CharacterListViewModelTests {
 
     private func isLoadingNext(_ state: CharacterListState) -> Bool {
         if case .loadingNext = state {
+            return true
+        }
+        return false
+    }
+
+    private func isRefreshing(_ state: CharacterListState) -> Bool {
+        if case .refreshing = state {
             return true
         }
         return false

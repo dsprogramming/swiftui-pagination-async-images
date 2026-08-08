@@ -24,7 +24,7 @@ struct CharacterListView: View {
                 case .noResults:
                     NoResultsView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .loaded, .loadingNext, .failedNext, .endOfFeed:
+                case .loaded, .loadingNext, .refreshing, .failedNext, .endOfFeed:
                     feed
                 }
             }
@@ -162,7 +162,7 @@ struct CharacterListView: View {
                 message: error.userFacingMessage,
                 retry: viewModel.retry
             )
-        case .loadingFirst, .loaded, .failedFirst, .noResults, .endOfFeed:
+        case .loadingFirst, .loaded, .refreshing, .failedFirst, .noResults, .endOfFeed:
             EmptyView()
         }
     }

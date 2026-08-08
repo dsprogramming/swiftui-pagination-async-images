@@ -65,7 +65,7 @@ final class CharacterListViewModel {
                 return
             }
             load(page: page, replacingAll: false, isRefresh: false, priority: .utility)
-        case .loadingFirst, .loaded, .loadingNext, .noResults, .endOfFeed:
+        case .loadingFirst, .loaded, .loadingNext, .refreshing, .noResults, .endOfFeed:
             break
         }
     }
@@ -112,7 +112,11 @@ final class CharacterListViewModel {
         isRefresh: Bool,
         priority: TaskPriority
     ) {
-        state = isRefresh || !replacingAll ? .loadingNext : .loadingFirst
+        if isRefresh {
+            state = .refreshing
+        } else {
+            state = replacingAll ? .loadingFirst : .loadingNext
+        }
         let loadGeneration = generation
         let requestFilter = filter
 

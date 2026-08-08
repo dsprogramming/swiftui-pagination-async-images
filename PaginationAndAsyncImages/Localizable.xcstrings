@@ -188,17 +188,6 @@
         }
       }
     },
-    "character-list.status-filter.all" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All"
-          }
-        }
-      }
-    },
     "character-list.status-filter.alive" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -206,6 +195,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alive"
+          }
+        }
+      }
+    },
+    "character-list.status-filter.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
           }
         }
       }
@@ -287,6 +287,17 @@
         }
       }
     },
+    "episode-list-item.code" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episode: %@"
+          }
+        }
+      }
+    },
     "episodes.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -349,6 +360,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "UI Test Species"
+          }
+        }
+      }
+    },
+    "ui-test.episode-air-date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "December 2, 2013"
+          }
+        }
+      }
+    },
+    "ui-test.episode-name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UI Test Episode %lld"
           }
         }
       }

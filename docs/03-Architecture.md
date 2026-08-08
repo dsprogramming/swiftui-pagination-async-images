@@ -43,7 +43,9 @@ PaginationAndAsyncImages/
     Model/          Episode.swift
     Service/        EpisodeService.swift, RemoteEpisodeService.swift,
                     EpisodeDTO.swift, EpisodePageDTO.swift
-    EpisodesView.swift
+    List/           EpisodeListView.swift, EpisodeListViewModel.swift,
+                    EpisodeListItemViewState.swift, EpisodeListState.swift,
+                    EpisodeRow.swift
   Images/
     CacheKey.swift
     ImageMemoryCache.swift
@@ -63,6 +65,7 @@ That is not hypothetical scaling talk — it is the test of whether the loader w
 ```
 App ──▶ everything (it is the composition root, and only it may know everything)
 Characters/List, Characters/Detail ──▶ Characters/Model, Images, DesignSystem
+Episodes/List ──▶ Episodes/Model, DesignSystem
 Characters/Service ──▶ Characters/Model, Model, Networking
 Episodes/Service ──▶ Episodes/Model, Model, Networking
 Episodes ──▶ SwiftUI
@@ -93,6 +96,7 @@ PaginationAndAsyncImagesApp
        ├─ URLSession (configured)
        ├─ APIClient(session:)
        ├─ RemoteCharacterService(client:)      ──▶ injected into CharacterListViewModel
+       ├─ RemoteEpisodeService(client:)        ──▶ injected into EpisodeListViewModel
        └─ ImageLoader(session:cache:)          ──▶ injected into the view tree
 ```
 
@@ -111,11 +115,12 @@ This is a concurrency project, so the isolation of every type is a stated decisi
 | Type | Isolation | Why |
 |---|---|---|
 | `CharacterListViewModel` | `@MainActor @Observable` | it *is* UI state; making it anything else buys a hop and costs correctness |
-| `RemoteCharacterService` | `nonisolated`, `Sendable` | must be callable from anywhere, must not hop to main |
+| `EpisodeListViewModel` | `@MainActor @Observable` | its derived presentation state and operation phase must change atomically with its items and cursor |
+| `RemoteCharacterService`, `RemoteEpisodeService` | `nonisolated`, `Sendable` | must be callable from anywhere, must not hop to main |
 | `APIClient` | `nonisolated`, `Sendable` | same |
 | `ImageLoader` | `actor` | it owns mutable state (the in-flight table and its reference counts) touched from many tasks |
 | `ImageMemoryCache` | `Sendable` final class | `NSCache` is already thread-safe; wrapping it in an actor would add hops for no invariant |
-| `Character`, `Page<T>`, `APIError` | value types, `Sendable` | trivially so |
+| `Character`, `Episode`, `Page<T>`, `APIError` | value types, `Sendable` | trivially so |
 
 Rules:
 
@@ -135,8 +140,10 @@ enum CharacterListState {
     case loadingFirst
     case loaded
     case loadingNext
+    case refreshing
     case failedFirst(APIError)
     case failedNext(APIError)
+    case noResults
     case endOfFeed
 }
 ```
@@ -149,6 +156,12 @@ Folding it into the enum would mean re-attaching the same array to each case, an
 
 The transitions are in [04-Pagination, section 2](04-Pagination.md#2-state-and-transitions).
 
+The Episode list deliberately models the same behavior differently. Its private
+`LoadKind` records whether an operation is the first page, next page, or refresh, while
+its private `Phase` records the operation lifecycle. `EpisodeListState` is a computed
+presentation projection of that internal state. This comparison is intentional and is
+recorded in [ADR-26](#adr-26--episodes-separates-load-intent-from-presentation-state).
+
 ## 7. What each part trains
 
 Stated explicitly, because this is the point of the project and it is worth being able to check that the point is being served.
@@ -156,6 +169,7 @@ Stated explicitly, because this is the point of the project and it is worth bein
 | Part | Technique |
 |---|---|
 | `CharacterListViewModel` | a single source of truth; guards instead of debounce; generation counters |
+| `EpisodeListViewModel` | operation intent separated from derived presentation state; retrying the exact failed operation |
 | `CharacterListView` | `.task`, `.refreshable`, `onAppear`-driven triggers, `List` performance |
 | `ImageLoader` | actor isolation, unstructured tasks, `withTaskCancellationHandler`, reference counting |
 | `RemoteImage` | `.task(id:)`, cancellation on identity change, transitions |
@@ -456,3 +470,42 @@ The feature-specific DTOs and service protocols remain within their respective
 `Service/` folders. This shares an already-proven transport-neutral primitive without
 pre-emptively introducing the generic paginator deferred until after both resources have
 been implemented.
+
+### ADR-25 — Refresh has an explicit presentation state
+
+`CharacterListState.refreshing` represents a first-page replacement request that keeps
+the existing feed visible. It is distinct from `loadingNext`, which represents an
+append request and renders the pagination footer. The pull-to-refresh control supplies
+its own progress indicator, so `refreshing` renders the feed without that footer.
+
+`replacingAll` remains an operation detail: it determines whether a successful page
+replaces or appends items. It cannot choose the loading presentation because both an
+initial load and a refresh replace items on success while requiring different UI.
+
+Rejected: reusing `loadingNext` for refresh. That overloads a state named for fetching
+the next page, obscures the state machine, and can show the pagination footer while the
+refresh control is already displaying progress.
+
+### ADR-26 — Episodes separates load intent from presentation state
+
+`EpisodeListViewModel` uses two private enums. `LoadKind` identifies `.first`, `.next`,
+or `.refresh` and owns whether success replaces or appends items plus the task priority.
+`Phase` identifies `.initial`, `.idle`, `.loading(LoadKind)`, or
+`.failed(APIError, LoadKind)`. The public `EpisodeListState` is derived from the phase,
+cursor, and current display-ready items.
+
+This removes the Boolean combinations used by the Character implementation: an Episode
+load cannot accidentally claim both that it is a refresh and that it appends. Retaining
+the failed `LoadKind` also makes Retry repeat the operation that failed. In particular,
+a failed Episode refresh retries page 1, while the Character implementation retains its
+older cursor-continuation behavior. The difference is intentional and independently
+tested so Step 20 can compare real semantics rather than merely compare syntax.
+
+The Episode view model stores only `[EpisodeListItemViewState]` as feed content. Each
+view state is constructed once when a page arrives, so there is no second raw Episode
+array that can diverge from what the view renders.
+
+Rejected for now: extracting a generic paginator before the Episode implementation.
+Two concrete, tested approaches provide evidence for the Step 20 abstraction review;
+premature extraction would force the two features into one model before its tradeoffs
+are visible.
