@@ -484,6 +484,123 @@ struct CharacterListViewModelTests {
         await service.release(page: 2)
     }
 
+    @Test("persisting layout changes presentation without mutating character feature state")
+    func persistingLayoutChangesOnlyPresentation() async throws {
+        let service = FakeCharacterService()
+        let expectedItems = characters(count: 3)
+        await service.stub(page: 1, filteredBy: .dead, with: .suspend)
+        await service.stub(
+            page: 1,
+            filteredBy: .dead,
+            with: .page(page(items: expectedItems, nextPage: 2))
+        )
+        await service.stub(page: 2, filteredBy: .dead, with: .suspend)
+        await service.stub(page: 2, filteredBy: .dead, with: .failure(.unacceptableStatus(500)))
+        await service.stub(page: 2, filteredBy: .dead, with: .suspend)
+        await service.stub(
+            page: 2,
+            filteredBy: .dead,
+            with: .page(page(items: [], nextPage: 3))
+        )
+        let layoutPreferenceStore = InMemoryLayoutPreferenceStore()
+        let favoriteStore = InMemoryFavoriteStore()
+        let viewModel = CharacterListViewModel(
+            service: service,
+            layoutPreferenceStore: layoutPreferenceStore,
+            favoriteStore: favoriteStore
+        )
+
+        viewModel.selectFilter(.dead)
+        await service.waitForRequest(page: 1, filteredBy: .dead)
+        let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1, filteredBy: .dead)
+        await firstPageStateChange.wait()
+        viewModel.toggleFavorite(characterID: 1)
+        let lastItem = try #require(viewModel.itemViewStates.last)
+        viewModel.itemDidAppear(lastItem)
+        await service.waitForRequest(page: 2, filteredBy: .dead)
+        let failureStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 2, filteredBy: .dead)
+        await failureStateChange.wait()
+
+        viewModel.selectLayout(.grid)
+
+        #expect(viewModel.layout == .grid)
+        #expect(layoutPreferenceStore.load() == .grid)
+        #expect(viewModel.itemViewStates.map(\.id) == expectedItems.map(\.id))
+        #expect(viewModel.filter == .dead)
+        #expect(viewModel.isFavorite(characterID: 1))
+        #expect(favoriteStore.load() == [1])
+        #expect(isFailedNext(viewModel.state))
+        #expect(
+            await service.requestedRequests == [
+                CharacterRequest(page: 1, filter: .dead),
+                CharacterRequest(page: 2, filter: .dead)
+            ]
+        )
+
+        viewModel.retry()
+        await service.waitForRequest(page: 2, filteredBy: .dead, count: 2)
+        #expect(
+            await service.requestedRequests == [
+                CharacterRequest(page: 1, filter: .dead),
+                CharacterRequest(page: 2, filter: .dead),
+                CharacterRequest(page: 2, filter: .dead)
+            ]
+        )
+
+        await service.release(page: 2, filteredBy: .dead)
+    }
+
+    @Test("changing layout leaves process-local search text unchanged")
+    func changingLayoutPreservesSearchText() {
+        let viewModel = makeViewModel(service: FakeCharacterService())
+
+        viewModel.updateSearchText("Morty")
+        viewModel.selectLayout(.grid)
+
+        #expect(viewModel.layout == .grid)
+        #expect(viewModel.searchText == "Morty")
+    }
+
+    @Test("persisting layout during refresh preserves the rows and refresh operation")
+    func persistingLayoutDuringRefreshPreservesRowsAndOperation() async {
+        let service = FakeCharacterService()
+        let existingItems = characters(count: 3)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(
+            page: 1,
+            with: .page(page(items: existingItems, nextPage: 2))
+        )
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(
+            page: 1,
+            with: .page(page(items: characters(startingAt: 10, count: 2), nextPage: 2))
+        )
+        let viewModel = makeViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await firstPageStateChange.wait()
+
+        let refreshTask = Task { @MainActor in
+            await viewModel.refresh()
+        }
+        await service.waitForRequest(page: 1, count: 2)
+
+        viewModel.selectLayout(.grid)
+
+        #expect(viewModel.layout == .grid)
+        #expect(viewModel.itemViewStates.map(\.id) == existingItems.map(\.id))
+        #expect(isRefreshing(viewModel.state))
+        #expect(await service.requestedPages == [1, 1])
+
+        await service.release(page: 1)
+        await refreshTask.value
+    }
+
     @Test("selecting a new filter resets paging and requests its first page")
     func selectingNewFilterResetsPagingAndRequestsFirstPage() async {
         let service = FakeCharacterService()
@@ -645,7 +762,7 @@ struct CharacterListViewModelTests {
         CharacterListViewModel(
             service: service,
             layoutPreferenceStore: InMemoryLayoutPreferenceStore(),
-            favoriteStore: UserDefaultsCharacterFavoriteStore()
+            favoriteStore: InMemoryFavoriteStore()
         )
     }
 
@@ -730,6 +847,19 @@ struct CharacterListViewModelTests {
 
         func save(_ layout: CharacterListLayout) {
             self.layout = layout
+        }
+    }
+
+    @MainActor
+    private final class InMemoryFavoriteStore: CharacterFavoriteStore {
+        private var favoriteCharacterIDs: Set<Int> = []
+
+        func load() -> Set<Int> {
+            favoriteCharacterIDs
+        }
+
+        func save(_ favoriteCharacterIDs: Set<Int>) {
+            self.favoriteCharacterIDs = favoriteCharacterIDs
         }
     }
 }

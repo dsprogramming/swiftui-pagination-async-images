@@ -60,6 +60,32 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     }
 
     @MainActor
+    func testGridLayoutIsRestoredAfterAnOfflineRelaunchWithoutRestoringTransientState() {
+        let app = launchApp()
+        let secondPageCharacter = scrollToCharacter(21, in: app)
+
+        selectGridLayout(in: app)
+        let grid = app.scrollViews[Identifier.characterGrid]
+        XCTAssertTrue(grid.waitForExistence(timeout: 5))
+        for _ in 0..<8 where !secondPageCharacter.isHittable {
+            grid.swipeUp()
+        }
+        XCTAssertTrue(secondPageCharacter.isHittable)
+        secondPageCharacter.tap()
+        XCTAssertTrue(app.navigationBars["UI Test Character 21"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments = ["USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES"]
+        app.launch()
+
+        XCTAssertTrue(app.scrollViews[Identifier.characterGrid].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.collectionViews[Identifier.characterList].exists)
+        XCTAssertTrue(app.navigationBars["Characters"].waitForExistence(timeout: 5))
+        XCTAssertTrue(character(1, in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(character(21, in: app).exists)
+    }
+
+    @MainActor
     func testStatusFilterReloadsTheOfflineCharacterFeed() {
         let app = launchApp()
 

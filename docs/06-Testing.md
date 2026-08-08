@@ -11,7 +11,7 @@ Swift Testing for unit tests, XCTest for UI tests ([ADR-11](03-Architecture.md#a
 | API layer | `APIClient` against a stubbed `URLProtocol` | moderate | milliseconds |
 | View model | page sequencing, refresh races, error states | moderate | milliseconds, async |
 | `ImageLoader` | dedup, reference counting, cancellation | moderate | milliseconds, async |
-| UI | focused offline integration and presentation scenarios | eight | seconds |
+| UI | focused offline integration and presentation scenarios | nine | seconds |
 
 The bottom two rows carry the project.
 Everything interesting here is a concurrency property, and concurrency properties are not something a UI test can pin down.
@@ -132,6 +132,17 @@ Delete the generation comparison and it is the only test that goes red — which
 | Later-page 404 | Remains an inline recoverable failure |
 | Retry | Reuses the selected filter and the failed page |
 | Offline UI | Selecting a filter reloads status-specific fixture rows without network access |
+
+### Character layout preference
+
+| Test | Expectation |
+|---|---|
+| First launch | An empty isolated `UserDefaults` suite makes a new view model use List |
+| Restoration | A new store and view model restore a saved Grid value from the same isolated suite |
+| Replacement | Saving List after Grid replaces the prior value rather than accumulating state |
+| Invalid value | An unrecognized stored raw value falls back to List |
+| Suite isolation | Saving Grid in one isolated suite cannot change a view model backed by another suite |
+| Presentation-only boundary | Persisting layout does not request data or mutate items, cursor, filter, search text, favorites, failure state, or an active refresh |
 
 ### Character name search
 
@@ -287,12 +298,17 @@ launch argument:
 7. At the largest accessibility Dynamic Type category, verify both Character layouts,
    both identified tab buttons, and the Episode list remain accessible and usable.
 8. Repeat both tabs and both Character layouts in dark mode.
+9. Select Grid after loading a second Character page, push detail, terminate, and
+   relaunch; verify Grid is restored while the loaded page and navigation path are not.
 
 No network, no timing assertions, no screenshot comparison.
 A UI test here proves the wiring is connected; every behavioural claim is made one level down where it can be made precisely.
 
-The view-model layout test proves that changing layout while a next-page request is in
-flight preserves the loaded items and cannot start a duplicate request.
+The layout-store tests use a unique `UserDefaults` suite per case and remove its
+persistent domain after the assertion. The view-model layout tests prove persistence
+changes presentation only across loaded, next-page, failed, and refreshing states.
+Every ordinary UI scenario explicitly supplies List through the argument domain; only
+the relaunch scenario removes that override so it can observe the saved Grid value.
 
 ## 8. Not tested
 
