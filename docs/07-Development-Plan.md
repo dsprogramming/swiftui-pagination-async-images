@@ -540,7 +540,7 @@ see [ADR-27](03-Architecture.md#adr-27--layout-restoration-uses-an-injected-user
   use list layout when no preference exists.
 - [x] Persist a layout change without reloading, resetting, or otherwise changing the
   character feed.
-- [ ] Keep the loaded items, pagination cursor, status filter, failures, refresh state,
+- [x] Keep the loaded items, pagination cursor, status filter, failures, refresh state,
   and navigation path process-local.
 - [ ] Add deterministic tests using an isolated preference store, including first launch,
   restoration, replacement of a saved value, and no cross-test leakage.
