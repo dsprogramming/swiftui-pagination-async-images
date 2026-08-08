@@ -11,7 +11,7 @@ Swift Testing for unit tests, XCTest for UI tests ([ADR-11](03-Architecture.md#a
 | API layer | `APIClient` against a stubbed `URLProtocol` | moderate | milliseconds |
 | View model | page sequencing, refresh races, error states | moderate | milliseconds, async |
 | `ImageLoader` | dedup, reference counting, cancellation | moderate | milliseconds, async |
-| UI | focused offline integration and presentation scenarios | ten | seconds |
+| UI | focused offline integration and presentation scenarios | twelve | seconds |
 
 The bottom two rows carry the project.
 Everything interesting here is a concurrency property, and concurrency properties are not something a UI test can pin down.
@@ -175,15 +175,22 @@ fixture service; none waits on the real API or uses `Task.sleep` in test code.
 
 | Test | Expectation |
 |---|---|
-| Store round trip | Saving favorite identifiers restores exactly those identifiers on a new store instance; no `Character` value is persisted |
-| Toggle | Toggling an identifier adds it, then toggling again removes it and persists each result |
-| Relaunch restoration | A view model created with the saved store reports the identifier as favorite before its first page completes |
-| Shared presentation state | Toggling from list, grid, or detail is reflected by all three controls without changing pagination, filters, search, or navigation |
+| Store round trip | Saving favorite identifiers in an isolated `UserDefaults` suite restores exactly those identifiers through a new store instance |
+| Toggle persistence | Adding and removing identifiers saves every intermediate result |
+| Invalid persisted data | Invalid containers resolve to an empty set and invalid array members are ignored safely |
+| Pre-load restoration | A view model reports the saved identifier as favorite before its suspended first page completes |
+| Shared presentation state | List, grid, and detail derive favorite state from the same view-model identifier set |
+| Immediate presentation updates | Each visible control changes label, symbol value, and selected state immediately; switching presentation reflects the same state |
 | Local-only boundary | A favorite toggle makes no `CharacterService` request |
-| Offline UI | The accessible star button exposes the correct selected state and switches between `star` and `star.fill` in list, grid, and detail |
+| Identifier-only boundary | The isolated persistent domain contains one sorted `[Int]`; no `Character`, page, cursor, filter, query, failure, or navigation value is stored |
+| Character-state preservation | Toggling preserves items, next-page retry, selected layout, status filter, search text, failure state, and navigation |
+| Control boundary | Activating list or grid favorite controls does not navigate; activating the detail control does not pop detail |
+| Offline UI | List, grid, detail, and full relaunch expose stable identifiers, localized labels, `star`/`star.fill` state, and the accessible selected trait without network access |
+| Suite isolation | Unique suites are cleared after each unit test, separate suites cannot observe one another, and ordinary UI launches override prior favorite persistence |
 
-These required cases remain pending in Step 23 and are tracked by technical-debt row
-12 in the development plan.
+`UserDefaultsCharacterFavoriteStoreTests`, `CharacterListViewModelFavoriteTests`,
+`FavoriteButtonTests`, and the two favorite UI scenarios implement this table. The
+complete unit and offline UI suite is required before Step 23 can remain checked.
 
 ### Episode list state-machine comparison
 
@@ -315,6 +322,10 @@ launch argument:
    relaunch; verify Grid is restored while the loaded page and navigation path are not.
 10. Select a status, search by name, clear back to that status feed, and verify an
     unmatched search shows localized no-results guidance that applies to either input.
+11. Toggle one character through list, grid, and detail; verify immediate shared star,
+    label, selected-state, and navigation behavior through stable runtime identifiers.
+12. Terminate and relaunch after favoriting a character; verify the identifier is
+    restored while loaded pages and navigation are not.
 
 No network, no timing assertions, no screenshot comparison.
 A UI test here proves the wiring is connected; every behavioural claim is made one level down where it can be made precisely.
@@ -324,6 +335,9 @@ persistent domain after the assertion. The view-model layout tests prove persist
 changes presentation only across loaded, next-page, failed, and refreshing states.
 Every ordinary UI scenario explicitly supplies List through the argument domain; only
 the relaunch scenario removes that override so it can observe the saved Grid value.
+Favorite-store tests use the same unique-suite discipline. Ordinary UI scenarios also
+override favorite persistence with invalid empty input; only the favorite relaunch
+scenario removes that override after first writing its own deterministic identifier set.
 
 ## 8. Not tested
 
@@ -351,7 +365,7 @@ Every rule in [01-Specification](01-Specification.md#4-behaviour-rules) maps to 
 | BR-11 | "one of two cancels", "last observer cancels" |
 | BR-12 | "limits are set", "memory-warning notification", "cost is the decoded size" |
 | BR-13 | source scan for `AsyncImage` ([ADR-03](03-Architecture.md#adr-03--no-asyncimage-no-third-party-libraries)) |
-| BR-14 | Character favorites table ([§4](#character-favorites)); required by Step 23 and tracked by technical-debt row 12 |
+| BR-14 | "the store persists only one sorted identifier array", "toggling identifiers adds and removes them and persists every result", "favorite toggles preserve paging layout query failure and retry state", and the two offline favorite UI scenarios ([§4](#character-favorites)) |
 
 If a rule is added to the specification, a row is added here in the same commit.
 A rule with no row is a rule that will be broken without anyone noticing.

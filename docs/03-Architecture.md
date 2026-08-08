@@ -200,7 +200,9 @@ Follows from [the quality bar](01-Specification.md#11-code-quality-bar--the-base
 into one accessibility label; every Episode row combines episode code, title, and air
 date. Rows and runtime tab buttons carry stable `accessibilityIdentifier` values for UI
 automation. Images have `.accessibilityHidden(true)` where the containing label already
-describes their content. Dynamic Type is honoured: no fixed row heights.
+describes their content. Favorite controls expose localized add/remove labels, empty- or
+filled-star values, the selected trait, and stable identifiers scoped to list, grid, or
+detail presentation. Dynamic Type is honoured: no fixed row heights.
 
 **Documentation comments.** Required wherever the contract is not obvious from the signature. In this project that specifically means: `Status`'s lenient decoding, `ImageLoader`'s cancellation semantics, the generation counter, and the ordering inside `APIClient.send`. Not required on `Character.name`.
 
@@ -582,6 +584,10 @@ the favorite control. They receive `onSelect` and `onToggleFavorite` intent clos
 know nothing about navigation paths, stores, or view models. Their selection control
 and favorite button are sibling interactive elements, avoiding a `Button` nested inside
 a `NavigationLink` while keeping each component reusable in another presentation.
+
+Each favorite control has a stable runtime identifier for its presentation and character
+ID. It exposes `.isSelected` when favorited plus localized empty- and filled-star values,
+so UI automation and assistive technology observe the same immediate state transition.
 
 Step 23 also introduces presentation factories. `CharacterListViewStateFactory` maps
 `Character` into the list's display-ready value state, while `ErrorMessageFactory`

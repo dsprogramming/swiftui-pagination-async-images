@@ -133,6 +133,28 @@
         }
       }
     },
+    "character-favorite.symbol.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty star"
+          }
+        }
+      }
+    },
+    "character-favorite.symbol.filled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filled star"
+          }
+        }
+      }
+    },
     "character-list-item.accessibility-label" : {
       "extractionState" : "manual",
       "localizations" : {

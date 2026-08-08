@@ -144,7 +144,9 @@ Recorded explicitly so that "why isn't this here" never has to be asked:
 
 - **disk cache for images** — v1 is memory only ([BR-12](#4-behaviour-rules));
 - **offline mode** — no cached feed, no request queue, no reachability monitoring ([BR-9](#4-behaviour-rules) covers the only offline behaviour there is);
-- **persistence of any kind** — the feed lives only as long as the process;
+- **feed persistence** — only the character layout preference and favorite identifiers
+  survive a relaunch; loaded pages, queries, failures, and navigation live only as long
+  as the process;
 - **the `episode` array and the `url`/`created` fields** — decoded away, not modelled;
 - **translation into a second language.**
 
@@ -158,6 +160,6 @@ The localisation infrastructure is built to the production standard from the sta
 3. Killing the network mid-feed produces an inline error row; restoring it and tapping Retry continues the feed from the page that failed.
 4. Pull-to-refresh returns the list to page 1 without a visible flash of an empty list.
 5. Scrolling fast through the list issues no duplicate requests for the same page and no duplicate downloads for the same image.
-6. Every rule BR-1…BR-13 is covered by a test that fails when the rule is removed.
+6. Every rule BR-1…BR-14 is covered by a test that fails when the rule is removed.
 7. The project builds in Swift 6 language mode with zero concurrency warnings.
 8. No test touches the real API ([06-Testing, section 3](06-Testing.md#3-the-network-policy)).

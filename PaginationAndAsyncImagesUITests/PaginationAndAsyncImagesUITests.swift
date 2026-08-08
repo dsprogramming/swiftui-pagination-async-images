@@ -17,6 +17,18 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
         static func episode(_ id: Int) -> String {
             "episode-list-item-\(id)"
         }
+
+        static func listFavorite(_ id: Int) -> String {
+            "character-favorite-list-\(id)"
+        }
+
+        static func gridFavorite(_ id: Int) -> String {
+            "character-favorite-grid-\(id)"
+        }
+
+        static func detailFavorite(_ id: Int) -> String {
+            "character-favorite-detail-\(id)"
+        }
     }
 
     private enum Appearance {
@@ -75,7 +87,11 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["UI Test Character 21"].waitForExistence(timeout: 5))
 
         app.terminate()
-        app.launchArguments = ["USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES"]
+        app.launchArguments = [
+            "USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES",
+            "-character-favorites.ids",
+            "invalid"
+        ]
         app.launch()
 
         XCTAssertTrue(app.scrollViews[Identifier.characterGrid].waitForExistence(timeout: 5))
@@ -185,6 +201,69 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     }
 
     @MainActor
+    func testFavoriteControlsStayLocalAndShareAccessibleStateAcrossEveryPresentation() {
+        let app = launchApp()
+        let listFavorite = app.buttons[Identifier.listFavorite(1)]
+
+        assertFavorite(listFavorite, isSelected: false)
+        listFavorite.tap()
+        assertFavorite(listFavorite, isSelected: true)
+        XCTAssertTrue(app.navigationBars["Characters"].exists)
+        XCTAssertFalse(app.navigationBars["UI Test Character 1"].exists)
+
+        selectGridLayout(in: app)
+        let gridFavorite = app.buttons[Identifier.gridFavorite(1)]
+        assertFavorite(gridFavorite, isSelected: true)
+        gridFavorite.tap()
+        assertFavorite(gridFavorite, isSelected: false)
+        XCTAssertTrue(app.navigationBars["Characters"].exists)
+        XCTAssertFalse(app.navigationBars["UI Test Character 1"].exists)
+
+        gridFavorite.tap()
+        assertFavorite(gridFavorite, isSelected: true)
+        character(1, in: app).tap()
+
+        XCTAssertTrue(app.navigationBars["UI Test Character 1"].waitForExistence(timeout: 5))
+        let detailFavorite = app.buttons[Identifier.detailFavorite(1)]
+        assertFavorite(detailFavorite, isSelected: true)
+        detailFavorite.tap()
+        assertFavorite(detailFavorite, isSelected: false)
+        XCTAssertTrue(app.navigationBars["UI Test Character 1"].exists)
+
+        detailFavorite.tap()
+        assertFavorite(detailFavorite, isSelected: true)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.scrollViews[Identifier.characterGrid].waitForExistence(timeout: 5))
+        assertFavorite(app.buttons[Identifier.gridFavorite(1)], isSelected: true)
+        selectListLayout(in: app)
+        assertFavorite(app.buttons[Identifier.listFavorite(1)], isSelected: true)
+    }
+
+    @MainActor
+    func testFavoriteRestoresAfterAnOfflineRelaunchWithoutRestoringFeedOrNavigation() {
+        let app = launchApp()
+        let listFavorite = app.buttons[Identifier.listFavorite(1)]
+        assertFavorite(listFavorite, isSelected: false)
+
+        listFavorite.tap()
+        assertFavorite(listFavorite, isSelected: true)
+
+        app.terminate()
+        app.launchArguments = [
+            "USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES",
+            "-character-list.selected-layout",
+            "list"
+        ]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["Characters"].waitForExistence(timeout: 5))
+        XCTAssertTrue(character(1, in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(character(21, in: app).exists)
+        assertFavorite(app.buttons[Identifier.listFavorite(1)], isSelected: true)
+    }
+
+    @MainActor
     func testAccessibilityDynamicTypeSupportsBothTabsAndCharacterLayouts() {
         let app = launchApp(appearance: .accessibilityExtraExtraExtraLarge)
 
@@ -204,7 +283,9 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
         app.launchArguments += [
             "USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES",
             "-character-list.selected-layout",
-            "list"
+            "list",
+            "-character-favorites.ids",
+            "invalid"
         ]
 
         switch appearance {
@@ -268,6 +349,35 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
         XCTAssertTrue(layoutMenu.waitForExistence(timeout: 5))
         layoutMenu.tap()
         app.buttons["Grid"].tap()
+    }
+
+    @MainActor
+    private func selectListLayout(in app: XCUIApplication) {
+        let layoutMenu = app.buttons[Identifier.characterLayoutMenu]
+        XCTAssertTrue(layoutMenu.waitForExistence(timeout: 5))
+        layoutMenu.tap()
+        app.buttons["List"].tap()
+    }
+
+    @MainActor
+    private func assertFavorite(_ button: XCUIElement, isSelected: Bool) {
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+
+        let expectedLabel = isSelected ? "Remove from favorites" : "Add to favorites"
+        let expectedValue = isSelected ? "Filled star" : "Empty star"
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { element, _ in
+                guard let button = element as? XCUIElement else {
+                    return false
+                }
+                return button.label == expectedLabel
+                    && button.isSelected == isSelected
+                    && (button.value as? String) == expectedValue
+            },
+            object: button
+        )
+
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
     }
 
     @MainActor

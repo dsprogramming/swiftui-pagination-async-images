@@ -377,7 +377,7 @@ Debt that is not written down is debt that has been forgotten.
 | 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | resolved in Step 16 |
 | 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | resolved in Step 23 |
 | 11 | `APIError` in `Networking` maps itself to localized user-facing copy | The network boundary knows presentation concerns, so changing error copy requires editing a lower layer and the boundary cannot be reused independently of the UI | When the Favorites feature introduces a presentation mapping layer | Add a `ViewStateFactory` in the presentation layer; move `APIError` → error-copy mapping there alongside `Character` → view-state mapping and favorite state | resolved in Step 23 |
-| 12 | Step 21 layout-persistence and Step 22 search coverage are complete, but the required automated test additions in Step 23 remain unimplemented; no testing deferral remains | Favorites behaviours can regress without their dedicated coverage, and the full suite does not yet demonstrate those guarantees | Before release, CI adoption, or the next change to the still-uncovered behavior | Implement the unchecked test item in Step 23, then run and require the complete suite before closing this row | open, favorites tests required |
+| 12 | The remaining automated coverage for the Step 20–23 extension was deferred until Step 23 | Favorites behavior could regress without dedicated store, view-model, symbol, accessibility, navigation, and relaunch coverage | Before release, CI adoption, or the next change to favorites | Added the complete favorites table from `06-Testing.md` and required the canonical full suite | resolved in Step 23 |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 
@@ -603,14 +603,14 @@ control appears in character list, grid, and detail. See
   model and `APIError` → localized error copy out of `Networking`.
 - [x] Preserve pagination, filter, search, layout, and navigation behavior. Favorite
   toggles must make no remote call and must not store full `Character` values.
-- [ ] Add the unit and UI coverage listed in [06-Testing](06-Testing.md#character-favorites).
+- [x] Add the unit and UI coverage listed in [06-Testing](06-Testing.md#character-favorites).
 
 **Criterion:** toggling a character in one presentation immediately updates every
 visible favorite control; after relaunching, the same characters remain favorites while
 the feed itself remains process-local.
 
-**Test policy:** automated tests are required. Technical-debt row 12 remains open until
-the unchecked coverage in Steps 22–23 is implemented and the complete suite passes.
+**Test policy:** automated tests are required. The complete Step 20–23 unit and offline
+UI coverage is green, and technical-debt row 12 is resolved in this step.
 
 ---
 

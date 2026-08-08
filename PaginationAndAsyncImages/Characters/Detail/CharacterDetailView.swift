@@ -45,7 +45,11 @@ struct CharacterDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                FavoriteButton(isFavorite: isFavorite, action: toggleFavorite)
+                FavoriteButton(
+                    isFavorite: isFavorite,
+                    accessibilityIdentifier: "character-favorite-detail-\(character.id)",
+                    action: toggleFavorite
+                )
             }
         }
     }

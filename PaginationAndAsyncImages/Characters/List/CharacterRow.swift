@@ -19,6 +19,7 @@ struct CharacterRow: View {
 
             FavoriteButton(
                 isFavorite: item.isFavorite,
+                accessibilityIdentifier: "character-favorite-list-\(item.id)",
                 action: onToggleFavorite
             )
             .buttonStyle(.borderless)

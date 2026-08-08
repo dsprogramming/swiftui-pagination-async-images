@@ -16,6 +16,7 @@ struct CharacterGridCard: View {
 
             FavoriteButton(
                 isFavorite: item.isFavorite,
+                accessibilityIdentifier: "character-favorite-grid-\(item.id)",
                 action: onToggleFavorite
             )
             .buttonStyle(.borderless)
