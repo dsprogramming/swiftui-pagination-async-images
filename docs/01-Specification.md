@@ -140,7 +140,6 @@ Recorded explicitly so that "why isn't this here" never has to be asked:
 
 - **disk cache for images** — v1 is memory only ([BR-12](#4-behaviour-rules));
 - **offline mode** — no cached feed, no request queue, no reachability monitoring ([BR-9](#4-behaviour-rules) covers the only offline behaviour there is);
-- **character name search** — the API supports `?name=`, but it remains a separate exercise;
 - **persistence of any kind** — the feed lives only as long as the process;
 - **the `episode` array and the `url`/`created` fields** — decoded away, not modelled;
 - **translation into a second language.**

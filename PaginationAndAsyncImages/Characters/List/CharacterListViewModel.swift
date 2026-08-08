@@ -4,6 +4,7 @@ import OSLog
 @MainActor
 @Observable
 final class CharacterListViewModel {
+    private static let searchDebounceDuration: Duration = .seconds(2)
     private static let logger = Logger(
         subsystem: "com.dsprogramming.paginationandasyncimages",
         category: "pagination"
@@ -13,14 +14,17 @@ final class CharacterListViewModel {
     private(set) var state: CharacterListState = .loadingFirst
     private(set) var layout: CharacterListLayout = .list
     private(set) var filter: CharacterStatusFilter = .all
+    private(set) var searchText = ""
 
     private var nextPage: Int? = 1
     /// Identifies the current load so completions from cancelled, superseded tasks cannot mutate UI state.
     private var generation = 0
     private var loadTask: Task<Void, Never>?
+    private var searchDebounceTask: Task<Void, Never>?
+    private var appliedSearchTerm: String?
     private let service: any CharacterService
     private let layoutPreferenceStore: any CharacterListLayoutPreferenceStore
-    
+
     var itemViewStates: [CharacterListItemViewState] {
         items.map(CharacterListItemViewState.init)
     }
@@ -78,6 +82,8 @@ final class CharacterListViewModel {
 
     /// Replaces the feed while retaining existing rows until the refreshed first page completes.
     func refresh() async {
+        searchDebounceTask?.cancel()
+        appliedSearchTerm = searchTerm
         loadTask?.cancel()
         generation += 1
         load(page: 1, replacingAll: true, isRefresh: true, priority: .userInitiated)
@@ -92,29 +98,51 @@ final class CharacterListViewModel {
         self.layout = layout
         layoutPreferenceStore.save(layout)
     }
-    
+
     func itemDidAppear(_ item: CharacterListItemViewState) {
         guard item.id == items.last?.id else {
             return
         }
-        
+
         loadNextPageIfNeeded()
     }
-    
+
     func selectFilter(_ filter: CharacterStatusFilter) {
         guard filter != self.filter else {
             return
         }
 
-        loadTask?.cancel()
-        generation += 1
-
+        searchDebounceTask?.cancel()
         self.filter = filter
-        items = []
-        nextPage = 1
-        state = .loadingFirst
+        resetAndLoadFirstPage()
+    }
 
-        loadFirstPage()
+    func updateSearchText(_ searchText: String) {
+        guard searchText != self.searchText else {
+            return
+        }
+
+        self.searchText = searchText
+        searchDebounceTask?.cancel()
+        let pendingSearchText = searchText
+
+        searchDebounceTask = Task { [weak self, pendingSearchText] in
+            do {
+                try await Task.sleep(for: Self.searchDebounceDuration)
+            } catch is CancellationError {
+                return
+            } catch {
+                return
+            }
+
+            guard !Task.isCancelled,
+                  let self,
+                  self.searchText == pendingSearchText else {
+                return
+            }
+
+            self.resetAndLoadFirstPage()
+        }
     }
 
     private func load(
@@ -130,10 +158,15 @@ final class CharacterListViewModel {
         }
         let loadGeneration = generation
         let requestFilter = filter
+        let requestSearchTerm = appliedSearchTerm
 
-        loadTask = Task(priority: priority) { [service, requestFilter] in
+        loadTask = Task(priority: priority) { [service, requestFilter, requestSearchTerm] in
             do {
-                let page = try await service.characters(page: page, filteredBy: requestFilter)
+                let page = try await service.characters(
+                    page: page,
+                    filteredBy: requestFilter,
+                    matching: requestSearchTerm
+                )
                 guard loadGeneration == self.generation else {
                     return
                 }
@@ -146,7 +179,7 @@ final class CharacterListViewModel {
                 }
 
                 if page == 1,
-                   requestFilter != .all,
+                   requestFilter != .all || requestSearchTerm != nil,
                    case .unacceptableStatus(404) = error {
                     state = .noResults
                     return
@@ -169,5 +202,20 @@ final class CharacterListViewModel {
 
         nextPage = page.nextPage
         state = page.nextPage == nil ? .endOfFeed : .loaded
+    }
+
+    private var searchTerm: String? {
+        let trimmedSearchText = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedSearchText.isEmpty ? nil : trimmedSearchText
+    }
+
+    private func resetAndLoadFirstPage() {
+        loadTask?.cancel()
+        generation += 1
+        appliedSearchTerm = searchTerm
+        items = []
+        nextPage = 1
+        state = .loadingFirst
+        loadFirstPage()
     }
 }

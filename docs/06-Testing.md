@@ -133,6 +133,19 @@ Delete the generation comparison and it is the only test that goes red — which
 | Retry | Reuses the selected filter and the failed page |
 | Offline UI | Selecting a filter reloads status-specific fixture rows without network access |
 
+### Character name search
+
+| Test | Expectation |
+|---|---|
+| Name query | A non-empty query adds `name`; blank input omits it |
+| Debounce | Only the final edit after two seconds resets paging and requests page 1 |
+| Query and status | The request includes both current parameters |
+| Stale response | A response for the prior query cannot overwrite the new result set |
+| No match | A first-page 404 for a name query becomes the intentional no-results state |
+| Clear query | The current status-filtered feed reloads without `name` |
+
+These cases are deferred under technical-debt row 12 in the development plan.
+
 ### Episode list state-machine comparison
 
 The Episode list repeats the pagination tests through its independent `LoadKind` and

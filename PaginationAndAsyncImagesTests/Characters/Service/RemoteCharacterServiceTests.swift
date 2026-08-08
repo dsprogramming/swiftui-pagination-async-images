@@ -14,7 +14,7 @@ extension NetworkBoundaryTests {
             for: url
         )
 
-        let page = try await makeService().characters(page: 3, filteredBy: .all)
+        let page = try await makeService().characters(page: 3, filteredBy: .all, matching: nil)
 
         #expect(page.items.count == 20)
         #expect(page.items.first?.name == "Rick Sanchez")
@@ -41,7 +41,7 @@ extension NetworkBoundaryTests {
             for: url
         )
 
-        _ = try await makeService().characters(page: 3, filteredBy: filter)
+        _ = try await makeService().characters(page: 3, filteredBy: filter, matching: nil)
 
         #expect(await StubURLProtocol.requestCount(for: url) == 1)
     }
@@ -56,7 +56,7 @@ extension NetworkBoundaryTests {
         )
 
         let error = await #expect(throws: APIError.self) {
-            _ = try await makeService().characters(page: 1, filteredBy: .all)
+            _ = try await makeService().characters(page: 1, filteredBy: .all, matching: nil)
         }
 
         guard let error, case let .unacceptableStatus(receivedStatusCode) = error else {
@@ -77,7 +77,7 @@ extension NetworkBoundaryTests {
         )
 
         let error = await #expect(throws: APIError.self) {
-            _ = try await makeService().characters(page: 1, filteredBy: .all)
+            _ = try await makeService().characters(page: 1, filteredBy: .all, matching: nil)
         }
 
         guard let error, case let .transport(urlError) = error else {
@@ -98,7 +98,7 @@ extension NetworkBoundaryTests {
         )
 
         let error = await #expect(throws: APIError.self) {
-            _ = try await makeService().characters(page: 1, filteredBy: .all)
+            _ = try await makeService().characters(page: 1, filteredBy: .all, matching: nil)
         }
 
         guard let error, case .decoding = error else {
@@ -116,7 +116,7 @@ extension NetworkBoundaryTests {
             for: url
         )
 
-        let page = try await makeService().characters(page: 1, filteredBy: .all)
+        let page = try await makeService().characters(page: 1, filteredBy: .all, matching: nil)
 
         #expect(page.nextPage == nil)
     }
@@ -136,7 +136,7 @@ extension NetworkBoundaryTests {
         )
 
         let error = await #expect(throws: APIError.self) {
-            _ = try await makeService().characters(page: 1, filteredBy: .all)
+            _ = try await makeService().characters(page: 1, filteredBy: .all, matching: nil)
         }
 
         guard let error, case .decoding = error else {
@@ -155,7 +155,7 @@ extension NetworkBoundaryTests {
         )
 
         let task = Task {
-            try await makeService().characters(page: 1, filteredBy: .all)
+            try await makeService().characters(page: 1, filteredBy: .all, matching: nil)
         }
 
         await StubURLProtocol.waitForRequest(for: url)

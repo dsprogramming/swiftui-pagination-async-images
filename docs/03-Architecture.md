@@ -377,10 +377,9 @@ making the future composition boundary explicit.
 
 ### ADR-18 — Character list presentation state lives in the view model
 
-`CharacterListViewModel` owns the selected list layout in Step 16 and will own the
-selected status filter in Step 17. The view renders that state and forwards user
-intent through view-model actions; it does not contain state transitions, request
-logic, or presentation decisions.
+`CharacterListViewModel` owns the selected list layout, status filter, and name search
+text. The view renders that state and forwards user intent through view-model actions;
+it does not contain state transitions, request logic, or presentation decisions.
 
 The view model is already the Character tab's `@MainActor @Observable` single source
 of truth and is retained by `CompositionRoot` while tabs switch. Keeping the layout
@@ -435,8 +434,8 @@ not feature state, paging logic, or a durable user choice that belongs in the vi
 
 The selected Character list layout is a durable user preference and will be restored
 across app launches in Step 21. The decision is limited deliberately: the loaded feed,
-pagination cursor, selected status filter, failures, refresh state, and navigation path
-remain process-local.
+pagination cursor, selected status filter, name search text, failures, refresh state,
+and navigation path remain process-local.
 
 This keeps a visual preference available without turning the feature into an offline
 feed or adding durable state whose invalidation and migration are outside the exercise.
@@ -447,9 +446,9 @@ The persistence mechanism and its injection seam are decided in ADR-27.
 
 The Rick and Morty API uses the same `404 {"error":"There is nothing here"}`
 response for a query with no matching characters and for an out-of-range page. For a
-selected status filter, the first page has no cursor provenance and a 404 therefore
-means the selected filter has no matches. The character list presents an intentional
-no-results state in that one case.
+selected character query, the first page has no cursor provenance and a 404 therefore
+means the query has no matches. The character list presents an intentional no-results
+state in that one case.
 
 Every other 404 remains `APIError.unacceptableStatus` and is presented as a
 recoverable error. In particular, later pages always come from the server's `info.next`
@@ -526,3 +525,21 @@ background work depends on it.
 A layout change is written from `selectLayout(_:)` only. It does not reload, reset, or
 otherwise change the feed, selected status filter, failures, refresh state, or
 navigation path.
+
+### ADR-28 — Character name search debounces in the view model
+
+`CharacterListViewModel` owns the process-local search text and a separate cancellable
+debounce task. Each edit cancels the previous debounce, then waits two seconds before
+cancelling any active page load, advancing the generation, resetting pagination, and
+requesting page 1 with the current name and status filter. A blank or whitespace-only
+query omits the API's `name` parameter.
+
+The debounce applies only to typing. Selecting a status filter cancels a pending
+debounce and immediately reloads with the current name, as does pull-to-refresh. The
+existing generation check prevents an older status/name response from overwriting the
+new feed. Search text remains process-local: neither it nor its results are stored in
+`UserDefaults`.
+
+Rejected: debouncing in the view. That would put request timing and cancellation policy
+in SwiftUI, where it cannot be exercised through the service seam and would duplicate
+the view model's existing pagination coordination.

@@ -252,7 +252,10 @@ Row 10 is the cheap test that catches an off-by-one in the transition table, whe
 
 Listed because each of these is what a paginated list usually accumulates, and each is unnecessary once the guard is right.
 
-- **No debounce, no throttle, no `Task.sleep`.** The guard makes repeated triggers free.
+- **No debounce, throttle, or `Task.sleep` for pagination triggers.** The guard makes
+  repeated row-appearance triggers free. Character name search is different: it
+  deliberately debounces user typing for two seconds before replacing the feed; see
+  [ADR-28](03-Architecture.md#adr-28--character-name-search-debounces-in-the-view-model).
 - **No prefetch queue and no more than one in-flight page.** A second concurrent page would need ordering logic to append correctly, and would buy nothing at this page size.
 - **No `hasMore` boolean.** Derived from `nextPage` ([section 1](#1-the-state)).
 - **No page-number arithmetic from `items.count`.** [BR-1](01-Specification.md#4-behaviour-rules): the server owns page size, and `items.count / 20` breaks the day it changes.

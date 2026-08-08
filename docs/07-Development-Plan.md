@@ -385,8 +385,9 @@ New rows are added at the moment a simplification is accepted, not at the moment
 
 ## v2 — Confirmed extension plan
 
-The v1 plan is complete. Steps 15–20 extend the app with a two-tab root, a second
-paginated resource, two character layouts, and a status-only character filter.
+The v1 plan is complete. Steps 15–22 extend the app with a two-tab root, a second
+paginated resource, two character layouts, server-side status filtering, and debounced
+server-side name search.
 Every step remains subject to the Definition of Done above.
 
 ### Scope decisions
@@ -395,12 +396,12 @@ Every step remains subject to the Definition of Done above.
   navigation and loaded state while the user switches tabs.
 - `CharacterListView` supports a list layout and a grid layout with exactly two
   characters per row. Switching layouts does not reload or discard characters.
-- The current version filters characters by **status only**: All, Alive, Dead, and
-  Unknown. Filtering is server-side, so every page belongs to the selected status.
-- Step 21 will preserve the selected character layout across app launches. Only this
-  presentation preference persists; the loaded feed, selected status filter, and
-  navigation path remain process-local.
-- Character name search is explicitly deferred; see [Deferred work](#deferred-work).
+- Characters support server-side status filtering — All, Alive, Dead, and Unknown —
+  plus server-side name search. Both parameters compose, so every page belongs to the
+  selected status/name query.
+- Step 21 preserves the selected character layout across app launches. Only this
+  presentation preference persists; the loaded feed, selected status filter, name
+  search text, and navigation path remain process-local.
 - Episodes come from `GET /episode`. The initial Episodes tab is a paginated list;
   episode filtering and an episode detail screen are out of scope.
 - The second paginated resource is the proof point for the existing pagination
@@ -551,14 +552,33 @@ opens in Grid; a fresh installation opens in List.
 
 ---
 
+## Step 22 — Debounced server-side character name search
+
+**Goal:** search the complete character result set by name without allowing a prior
+query or status response to overwrite the current feed.
+
+**Decision confirmed:** a two-second, view-model-owned debounce; see
+[ADR-28](03-Architecture.md#adr-28--character-name-search-debounces-in-the-view-model).
+
+- [x] Add a localized search field backed by process-local search text.
+- [x] Send a non-empty name as the API's `name` query parameter alongside the selected
+  status filter; blank input omits `name`.
+- [x] Debounce edits for two seconds, then cancel the active request, advance the
+  generation, reset pagination, and request page 1.
+- [x] Make status changes and refresh cancel a pending debounce and immediately use
+  the current name query.
+- [x] Preserve the selected layout and map a first-page 404 for a non-empty name to
+  the intentional no-results state.
+- [ ] Add deterministic unit and offline UI coverage for the debounce, query
+  composition, reset, no-results, and stale-result behavior.
+
+**Criterion:** after typing a name and waiting two seconds, the Characters tab shows
+only that server-side result set; clearing the query restores the current
+status-filtered feed without a stale response replacing it.
+
+---
+
 ## Deferred work
-
-### Character name search — out of scope for v2
-
-Name search is planned but deliberately excluded from Steps 15–20. When started, it
-uses the API's server-side `name` query parameter, resets pagination safely, and adds
-coverage for submitted queries, no results, cancellation, and stale results. It is a
-separate feature from the current status-only filter.
 
 ### Other optional directions
 

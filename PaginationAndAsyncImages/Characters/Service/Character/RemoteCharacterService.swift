@@ -13,12 +13,13 @@ nonisolated struct RemoteCharacterService: CharacterService, Sendable {
         self.client = client
     }
 
-    /// Requests one character page for the selected status filter and keeps
+    /// Requests one character page for the selected filter and name query and keeps
     /// wire-to-model mapping at the service boundary.
     /// Mapping failures are contract failures and therefore remain `APIError.decoding`.
     func characters(
         page: Int,
-        filteredBy filter: CharacterStatusFilter
+        filteredBy filter: CharacterStatusFilter,
+        matching name: String?
     ) async throws -> Page<Character> {
         var queryItems = [
             URLQueryItem(name: "page", value: String(page))
@@ -27,6 +28,12 @@ nonisolated struct RemoteCharacterService: CharacterService, Sendable {
         if let status = Self.statusQueryValue(for: filter) {
             queryItems.append(
                 URLQueryItem(name: "status", value: status)
+            )
+        }
+
+        if let name {
+            queryItems.append(
+                URLQueryItem(name: "name", value: name)
             )
         }
 

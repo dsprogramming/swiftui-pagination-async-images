@@ -6,22 +6,30 @@ nonisolated struct LaunchArgumentCharacterService: CharacterService, Sendable {
 
     func characters(
         page: Int,
-        filteredBy filter: CharacterStatusFilter
+        filteredBy filter: CharacterStatusFilter,
+        matching name: String?
     ) async throws -> Page<Character> {
-        guard (1...Self.totalPages).contains(page) else {
+        let matchingCharacters = allCharacters(status: status(for: filter)).filter { character in
+            guard let name else {
+                return true
+            }
+            return character.name.range(of: name, options: .caseInsensitive) != nil
+        }
+        let pageStartIndex = (page - 1) * Self.pageSize
+        guard pageStartIndex >= 0, pageStartIndex < matchingCharacters.count else {
             throw APIError.unacceptableStatus(404)
         }
 
+        let pageEndIndex = min(pageStartIndex + Self.pageSize, matchingCharacters.count)
         return Page(
-            items: characters(on: page, status: status(for: filter)),
-            nextPage: page < Self.totalPages ? page + 1 : nil,
-            totalPages: Self.totalPages
+            items: Array(matchingCharacters[pageStartIndex..<pageEndIndex]),
+            nextPage: pageEndIndex < matchingCharacters.count ? page + 1 : nil,
+            totalPages: (matchingCharacters.count + Self.pageSize - 1) / Self.pageSize
         )
     }
 
-    private func characters(on page: Int, status: Status) -> [Character] {
-        let firstID = (page - 1) * Self.pageSize + 1
-        return (firstID..<(firstID + Self.pageSize)).map { id in
+    private func allCharacters(status: Status) -> [Character] {
+        (1...(Self.pageSize * Self.totalPages)).map { id in
             Character(
                 id: id,
                 name: String(

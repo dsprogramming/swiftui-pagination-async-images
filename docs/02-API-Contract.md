@@ -41,8 +41,8 @@ The app should never see this, because it follows the cursor and stops when it i
 Therefore a `404` on a page request is treated as an ordinary `unacceptableStatus` error and surfaced to the user — **not** silently reinterpreted as the end of the feed.
 Swallowing it would turn a cursor bug into an invisible truncated list, which is the worst possible failure mode for a paginated feed.
 
-The one presentation-layer exception is a `404` for page 1 of a selected status
-filter: because the API makes no distinction between an unmatched filter and an
+The one presentation-layer exception is a `404` for page 1 of a selected character
+query: because the API makes no distinction between an unmatched query and an
 out-of-range page, that context represents an intentional no-results state. The
 service still exposes the HTTP response as `APIError.unacceptableStatus`; the view
 model makes the user-visible interpretation ([ADR-23](03-Architecture.md#adr-23--a-filtered-first-page-404-means-no-results)).
@@ -150,13 +150,15 @@ Deriving "is there more" from `currentPage < totalPages` would be a second sourc
 protocol CharacterService: Sendable {
     func characters(
         page: Int,
-        filteredBy filter: CharacterStatusFilter
+        filteredBy filter: CharacterStatusFilter,
+        matching name: String?
     ) async throws -> Page<Character>
 }
 ```
 
 One method. `CharacterStatusFilter.all` omits `status`; the other cases send their
-lowercase API values. Each selected filter therefore owns a distinct server-paginated
+lowercase API values. A non-empty name adds the API's `name` query parameter. The
+parameters compose, so each status/name combination owns a distinct server-paginated
 feed rather than filtering previously loaded local pages.
 It is a `protocol` for exactly one reason: so the tests above the network can substitute a fake ([06-Testing, section 2](06-Testing.md#2-the-two-seams)).
 It is `Sendable` and `nonisolated` so that nothing about it drags work onto the main actor.

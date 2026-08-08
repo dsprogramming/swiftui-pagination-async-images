@@ -89,6 +89,13 @@ struct CharacterListView: View {
             }
         }
         .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
+        .searchable(
+            text: Binding(
+                get: { viewModel.searchText },
+                set: { viewModel.updateSearchText($0) }
+            ),
+            prompt: Text(String(localized: "character-list.search.prompt"))
+        )
         .task {
             viewModel.loadFirstPage()
         }

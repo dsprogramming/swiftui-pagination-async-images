@@ -16,17 +16,19 @@ actor FakeCharacterService: CharacterService {
     func stub(
         page: Int,
         filteredBy filter: CharacterStatusFilter = .all,
+        matching name: String? = nil,
         with response: Response
     ) {
-        let request = CharacterRequest(page: page, filter: filter)
+        let request = CharacterRequest(page: page, filter: filter, name: name)
         responses[request, default: []].append(response)
     }
 
     func characters(
         page: Int,
-        filteredBy filter: CharacterStatusFilter
+        filteredBy filter: CharacterStatusFilter,
+        matching name: String?
     ) async throws -> Page<Character> {
-        let request = CharacterRequest(page: page, filter: filter)
+        let request = CharacterRequest(page: page, filter: filter, name: name)
         requests.append(request)
         let waiters = requestWaiters[request] ?? []
         let receivedRequestCount = requests.count(where: { $0 == request })
@@ -63,9 +65,10 @@ actor FakeCharacterService: CharacterService {
     func waitForRequest(
         page: Int,
         filteredBy filter: CharacterStatusFilter = .all,
+        matching name: String? = nil,
         count requestCount: Int = 1
     ) async {
-        let request = CharacterRequest(page: page, filter: filter)
+        let request = CharacterRequest(page: page, filter: filter, name: name)
         if requests.count(where: { $0 == request }) >= requestCount {
             return
         }
@@ -77,8 +80,12 @@ actor FakeCharacterService: CharacterService {
         }
     }
 
-    func release(page: Int, filteredBy filter: CharacterStatusFilter = .all) {
-        let request = CharacterRequest(page: page, filter: filter)
+    func release(
+        page: Int,
+        filteredBy filter: CharacterStatusFilter = .all,
+        matching name: String? = nil
+    ) {
+        let request = CharacterRequest(page: page, filter: filter, name: name)
         guard var requestContinuations = continuations[request], !requestContinuations.isEmpty else {
             return
         }
