@@ -37,6 +37,8 @@ PaginationAndAsyncImages/
                     CharacterDTO.swift, CharacterPageDTO.swift
     List/           CharacterListViewModel.swift, CharacterListView.swift,
                     CharacterListItemViewState.swift, CharacterListLayout.swift,
+                    CharacterListLayoutPreferenceStore.swift,
+                    UserDefaultsCharacterListLayoutPreferenceStore.swift,
                     CharacterRow.swift, CharacterGridCard.swift, CharacterListState.swift
     Detail/         CharacterDetailView.swift
   Episodes/
@@ -439,8 +441,7 @@ remain process-local.
 This keeps a visual preference available without turning the feature into an offline
 feed or adding durable state whose invalidation and migration are outside the exercise.
 
-The persistence mechanism and its injection seam are not decided yet. They must be
-chosen and recorded before Step 21 implementation begins.
+The persistence mechanism and its injection seam are decided in ADR-27.
 
 ### ADR-23 — A filtered first-page 404 means no results
 
@@ -509,3 +510,19 @@ Rejected for now: extracting a generic paginator before the Episode implementati
 Two concrete, tested approaches provide evidence for the Step 20 abstraction review;
 premature extraction would force the two features into one model before its tradeoffs
 are visible.
+
+### ADR-27 — Layout restoration uses an injected `UserDefaults` store
+
+`UserDefaultsCharacterListLayoutPreferenceStore` reads the selected layout from
+`UserDefaults` and is created in `CompositionRoot`. It is injected into
+`CharacterListViewModel`, which resolves the preference synchronously during
+initialisation. A missing or invalid stored value resolves to the list layout.
+
+The read occurs before SwiftUI renders `CharacterListView`, so the initial presentation
+never briefly shows List before switching to Grid. The store and its protocol are
+`@MainActor`: preference access happens only while assembling UI state, and no
+background work depends on it.
+
+This item intentionally reads only. Persisting a newly selected layout remains the
+next Step 21 item and must not be coupled to loading, pagination, filtering, or
+navigation state.

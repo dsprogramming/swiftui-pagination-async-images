@@ -18,7 +18,8 @@ final class CharacterListViewModel {
     /// Identifies the current load so completions from cancelled, superseded tasks cannot mutate UI state.
     private var generation = 0
     private var loadTask: Task<Void, Never>?
-    private let service: CharacterService
+    private let service: any CharacterService
+    private let layoutPreferenceStore: any CharacterListLayoutPreferenceStore
     
     var itemViewStates: [CharacterListItemViewState] {
         items.map(CharacterListItemViewState.init)
@@ -33,8 +34,13 @@ final class CharacterListViewModel {
         }
     }
 
-    init(service: CharacterService) {
+    init(
+        service: any CharacterService,
+        layoutPreferenceStore: any CharacterListLayoutPreferenceStore
+    ) {
         self.service = service
+        self.layoutPreferenceStore = layoutPreferenceStore
+        layout = layoutPreferenceStore.load() ?? .list
     }
 
     func loadFirstPage() {
@@ -79,7 +85,12 @@ final class CharacterListViewModel {
     }
 
     func selectLayout(_ layout: CharacterListLayout) {
+        guard self.layout != layout else {
+            return
+        }
+        
         self.layout = layout
+        layoutPreferenceStore.save(layout)
     }
     
     func itemDidAppear(_ item: CharacterListItemViewState) {

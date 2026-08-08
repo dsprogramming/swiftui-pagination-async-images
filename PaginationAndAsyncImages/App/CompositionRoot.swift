@@ -14,6 +14,7 @@ struct CompositionRoot: View {
         let session = URLSession(configuration: sessionConfiguration)
         let characterService: any CharacterService
         let episodeService: any EpisodeService
+        let layoutPreferenceStore = UserDefaultsCharacterListLayoutPreferenceStore()
         if ProcessInfo.processInfo.arguments.contains("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES") {
             characterService = LaunchArgumentCharacterService()
             episodeService = LaunchArgumentEpisodeService()
@@ -22,7 +23,12 @@ struct CompositionRoot: View {
             characterService = RemoteCharacterService(client: client)
             episodeService = RemoteEpisodeService(client: client)
         }
-        _characterListViewModel = State(initialValue: CharacterListViewModel(service: characterService))
+        _characterListViewModel = State(
+            initialValue: CharacterListViewModel(
+                service: characterService,
+                layoutPreferenceStore: layoutPreferenceStore
+            )
+        )
         _episodeListViewModel = State(initialValue: EpisodeListViewModel(service: episodeService))
         _imageLoader = State(initialValue: ImageLoader(session: session))
     }

@@ -533,11 +533,10 @@ cross-contaminate the two resources' state.
 **Goal:** restore the user's chosen list or grid layout when the app launches again,
 without introducing persistence for feed data or other transient state.
 
-**Decision to confirm before implementation:** choose the persistence boundary and
-injection seam. The behavior is approved; the storage mechanism is intentionally not
-decided yet.
+**Decision confirmed:** `UserDefaults` behind an injected preference-store protocol;
+see [ADR-27](03-Architecture.md#adr-27--layout-restoration-uses-an-injected-userdefaults-store).
 
-- [ ] Restore the last selected layout before the Characters screen is first rendered;
+- [x] Restore the last selected layout before the Characters screen is first rendered;
   use list layout when no preference exists.
 - [ ] Persist a layout change without reloading, resetting, or otherwise changing the
   character feed.

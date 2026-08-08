@@ -1,4 +1,4 @@
-enum CharacterListLayout: CaseIterable, Equatable, Sendable {
+enum CharacterListLayout: String, CaseIterable, Equatable, Sendable {
     case list
     case grid
 }

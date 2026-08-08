@@ -10,7 +10,7 @@ struct CharacterListViewModelTests {
         let service = FakeCharacterService()
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: [], nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
 
@@ -26,7 +26,7 @@ struct CharacterListViewModelTests {
         let expectedItems = characters(count: 20)
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: expectedItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -47,7 +47,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: firstPageItems, nextPage: 2)))
         await service.stub(page: 2, with: .suspend)
         await service.stub(page: 2, with: .page(page(items: secondPageItems, nextPage: 3)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -73,7 +73,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: firstPageItems, nextPage: 2)))
         await service.stub(page: 2, with: .suspend)
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -93,7 +93,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: characters(count: 2), nextPage: 2)))
         await service.stub(page: 2, with: .suspend)
         await service.stub(page: 2, with: .page(page(items: [], nextPage: 3)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         let firstPageStateChange = CharacterListStateObserver(observing: viewModel)
@@ -114,7 +114,7 @@ struct CharacterListViewModelTests {
         let service = FakeCharacterService()
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: characters(count: 3), nextPage: nil)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -132,7 +132,7 @@ struct CharacterListViewModelTests {
         let service = FakeCharacterService()
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .failure(.transport(URLError(.notConnectedToInternet))))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -152,7 +152,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
         await service.stub(page: 2, with: .suspend)
         await service.stub(page: 2, with: .failure(.unacceptableStatus(500)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -179,7 +179,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .failure(.unacceptableStatus(500)))
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: expectedItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -211,7 +211,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 4, with: .failure(.unacceptableStatus(500)))
         await service.stub(page: 4, with: .suspend)
         await service.stub(page: 4, with: .page(page(items: retriedItems, nextPage: 5)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -249,7 +249,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 2, with: .page(page(items: inFlightItems, nextPage: 3)))
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: refreshedItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -284,7 +284,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 3, with: .page(page(items: staleItems, nextPage: 4)))
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: refreshedItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -324,7 +324,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: refreshedItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -353,7 +353,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .failure(.transport(URLError(.notConnectedToInternet))))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -386,7 +386,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: firstRefreshItems, nextPage: 2)))
         await service.stub(page: 1, with: .page(page(items: secondRefreshItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -418,7 +418,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: initialItems, nextPage: 2)))
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: refreshedItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -443,7 +443,7 @@ struct CharacterListViewModelTests {
     @Test("changing layout updates presentation without starting a request")
     func changingLayoutUpdatesPresentationWithoutStartingARequest() async {
         let service = FakeCharacterService()
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         #expect(viewModel.layout == .list)
 
@@ -461,7 +461,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: expectedItems, nextPage: 2)))
         await service.stub(page: 2, with: .suspend)
         await service.stub(page: 2, with: .page(page(items: [], nextPage: 3)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -493,7 +493,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: allItems, nextPage: 2)))
         await service.stub(page: 1, filteredBy: .dead, with: .suspend)
         await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -527,7 +527,7 @@ struct CharacterListViewModelTests {
     @Test("selecting the active filter does not start a request")
     func selectingActiveFilterDoesNotStartRequest() async {
         let service = FakeCharacterService()
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.selectFilter(.all)
 
@@ -544,7 +544,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, with: .page(page(items: staleItems, nextPage: 2)))
         await service.stub(page: 1, filteredBy: .dead, with: .suspend)
         await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.loadFirstPage()
         await service.waitForRequest(page: 1)
@@ -569,7 +569,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, filteredBy: .dead, with: .failure(.unacceptableStatus(500)))
         await service.stub(page: 1, filteredBy: .dead, with: .suspend)
         await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.selectFilter(.dead)
         await service.waitForRequest(page: 1, filteredBy: .dead)
@@ -598,7 +598,7 @@ struct CharacterListViewModelTests {
         let service = FakeCharacterService()
         await service.stub(page: 1, filteredBy: .dead, with: .suspend)
         await service.stub(page: 1, filteredBy: .dead, with: .failure(.unacceptableStatus(404)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.selectFilter(.dead)
         await service.waitForRequest(page: 1, filteredBy: .dead)
@@ -618,7 +618,7 @@ struct CharacterListViewModelTests {
         await service.stub(page: 1, filteredBy: .dead, with: .page(page(items: deadItems, nextPage: 2)))
         await service.stub(page: 2, filteredBy: .dead, with: .suspend)
         await service.stub(page: 2, filteredBy: .dead, with: .failure(.unacceptableStatus(404)))
-        let viewModel = CharacterListViewModel(service: service)
+        let viewModel = makeViewModel(service: service)
 
         viewModel.selectFilter(.dead)
         await service.waitForRequest(page: 1, filteredBy: .dead)
@@ -639,6 +639,13 @@ struct CharacterListViewModelTests {
 
     private func page(items: [Character], nextPage: Int?) -> Page<Character> {
         Page(items: items, nextPage: nextPage, totalPages: nextPage == nil ? 1 : nextPage ?? 1)
+    }
+
+    private func makeViewModel(service: any CharacterService) -> CharacterListViewModel {
+        CharacterListViewModel(
+            service: service,
+            layoutPreferenceStore: InMemoryLayoutPreferenceStore()
+        )
     }
 
     private func characters(startingAt start: Int = 1, count: Int) -> [Character] {
@@ -710,5 +717,18 @@ struct CharacterListViewModelTests {
             return false
         }
         return error.code == .notConnectedToInternet
+    }
+
+    @MainActor
+    private final class InMemoryLayoutPreferenceStore: CharacterListLayoutPreferenceStore {
+        private var layout: CharacterListLayout?
+
+        func load() -> CharacterListLayout? {
+            layout
+        }
+
+        func save(_ layout: CharacterListLayout) {
+            self.layout = layout
+        }
     }
 }
