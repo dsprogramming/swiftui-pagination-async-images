@@ -46,6 +46,52 @@ extension NetworkBoundaryTests {
         #expect(await StubURLProtocol.requestCount(for: url) == 1)
     }
 
+    @Test("a non-empty name adds its query parameter")
+    func nonEmptyNameAddsQueryParameter() async throws {
+        let url = try requestURL(page: 2, name: "Rick Sanchez")
+        await StubURLProtocol.reset()
+        await StubURLProtocol.stub(
+            .immediate(.http(statusCode: 200, body: try FixtureLoader.data(named: "character-page-1"))),
+            for: url
+        )
+
+        _ = try await makeService().characters(
+            page: 2,
+            filteredBy: .all,
+            matching: "Rick Sanchez"
+        )
+
+        #expect(await StubURLProtocol.requestCount(for: url) == 1)
+    }
+
+    @Test("blank and whitespace-only names omit the query parameter", arguments: ["", " \n\t "])
+    func blankNameOmitsQueryParameter(name: String) async throws {
+        let url = try requestURL(page: 2)
+        await StubURLProtocol.reset()
+        await StubURLProtocol.stub(
+            .immediate(.http(statusCode: 200, body: try FixtureLoader.data(named: "character-page-1"))),
+            for: url
+        )
+
+        _ = try await makeService().characters(page: 2, filteredBy: .all, matching: name)
+
+        #expect(await StubURLProtocol.requestCount(for: url) == 1)
+    }
+
+    @Test("name and status query parameters compose")
+    func nameAndStatusQueryParametersCompose() async throws {
+        let url = try requestURL(page: 2, status: "dead", name: "Rick")
+        await StubURLProtocol.reset()
+        await StubURLProtocol.stub(
+            .immediate(.http(statusCode: 200, body: try FixtureLoader.data(named: "character-page-1"))),
+            for: url
+        )
+
+        _ = try await makeService().characters(page: 2, filteredBy: .dead, matching: "Rick")
+
+        #expect(await StubURLProtocol.requestCount(for: url) == 1)
+    }
+
     @Test("non-success status responses stay API errors", arguments: [404, 500])
     func nonSuccessStatusResponsesStayAPIErrors(statusCode: Int) async throws {
         let url = try requestURL(page: 1)
@@ -176,12 +222,20 @@ extension NetworkBoundaryTests {
         )
     }
 
-    private func requestURL(page: Int, status: String? = nil) throws -> URL {
+    private func requestURL(
+        page: Int,
+        status: String? = nil,
+        name: String? = nil
+    ) throws -> URL {
         let baseURL = try #require(URL(string: "https://example.com/api"))
         var queryItems = [URLQueryItem(name: "page", value: String(page))]
 
         if let status {
             queryItems.append(URLQueryItem(name: "status", value: status))
+        }
+
+        if let name {
+            queryItems.append(URLQueryItem(name: "name", value: name))
         }
 
         let endpoint = Endpoint(

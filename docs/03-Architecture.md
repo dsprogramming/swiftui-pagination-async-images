@@ -544,6 +544,13 @@ cancelling any active page load, advancing the generation, resetting pagination,
 requesting page 1 with the current name and status filter. A blank or whitespace-only
 query omits the API's `name` parameter.
 
+The view model receives the debounce suspension as a `@Sendable` async closure. Its
+production default delegates to `Task.sleep` for the fixed two-second duration; unit
+tests inject a controllable sleeper that records, cancels, and releases suspension
+attempts explicitly. This refines the existing view-model-owned debounce decision
+without introducing a clock into the service boundary or making tests wait on wall
+time.
+
 The debounce applies only to typing. Selecting a status filter cancels a pending
 debounce and immediately reloads with the current name, as does pull-to-refresh. The
 existing generation check prevents an older status/name response from overwriting the

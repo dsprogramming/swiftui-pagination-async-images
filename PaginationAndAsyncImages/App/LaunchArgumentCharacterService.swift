@@ -9,11 +9,13 @@ nonisolated struct LaunchArgumentCharacterService: CharacterService, Sendable {
         filteredBy filter: CharacterStatusFilter,
         matching name: String?
     ) async throws -> Page<Character> {
+        let trimmedName = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedName = trimmedName?.isEmpty == false ? trimmedName : nil
         let matchingCharacters = allCharacters(status: status(for: filter)).filter { character in
-            guard let name else {
+            guard let normalizedName else {
                 return true
             }
-            return character.name.range(of: name, options: .caseInsensitive) != nil
+            return character.name.range(of: normalizedName, options: .caseInsensitive) != nil
         }
         let pageStartIndex = (page - 1) * Self.pageSize
         guard pageStartIndex >= 0, pageStartIndex < matchingCharacters.count else {

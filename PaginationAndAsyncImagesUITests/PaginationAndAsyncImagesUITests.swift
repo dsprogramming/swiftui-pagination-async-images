@@ -100,6 +100,43 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     }
 
     @MainActor
+    func testNameSearchComposesWithStatusClearsOfflineAndShowsUsefulNoResultsCopy() {
+        let app = launchApp()
+
+        let filterMenu = app.buttons[Identifier.characterStatusFilterMenu]
+        XCTAssertTrue(filterMenu.waitForExistence(timeout: 5))
+        filterMenu.tap()
+        app.buttons["Dead"].tap()
+        XCTAssertTrue(character(1, in: app).waitForExistence(timeout: 5))
+
+        let searchField = app.searchFields["Search characters"]
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("21")
+
+        let searchResult = character(21, in: app)
+        XCTAssertTrue(searchResult.waitForExistence(timeout: 8))
+        XCTAssertEqual(searchResult.label, characterLabel(id: 21, status: "Dead"))
+
+        let clearButton = searchField.buttons["Clear text"]
+        XCTAssertTrue(clearButton.waitForExistence(timeout: 5))
+        clearButton.tap()
+
+        let restoredFilteredCharacter = character(1, in: app)
+        XCTAssertTrue(restoredFilteredCharacter.waitForExistence(timeout: 8))
+        XCTAssertEqual(
+            restoredFilteredCharacter.label,
+            characterLabel(id: 1, status: "Dead")
+        )
+
+        searchField.tap()
+        searchField.typeText("No match")
+
+        XCTAssertTrue(app.staticTexts["No characters found"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Try a different name or status."].exists)
+    }
+
+    @MainActor
     func testSwitchingTabsPreservesIndependentPaginatedFeeds() {
         let app = launchApp()
         let secondPageCharacter = scrollToCharacter(21, in: app)

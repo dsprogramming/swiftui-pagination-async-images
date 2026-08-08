@@ -31,9 +31,10 @@ nonisolated struct RemoteCharacterService: CharacterService, Sendable {
             )
         }
 
-        if let name {
+        let normalizedName = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let normalizedName, !normalizedName.isEmpty {
             queryItems.append(
-                URLQueryItem(name: "name", value: name)
+                URLQueryItem(name: "name", value: normalizedName)
             )
         }
 

@@ -194,7 +194,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try a different status."
+            "value" : "Try a different name or status."
           }
         }
       }

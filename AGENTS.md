@@ -44,6 +44,8 @@ This workflow does not run for repository maintenance, documentation-only admini
 
 ## Git handoff
 
+- Do not stage or commit as part of an implementation task. Return the exact handoff
+  commands instead. Executing either action requires a separate, later user request.
 - Never create a Git commit unless the user explicitly asks you to commit.
 - After every task that changes repository files, include exact copy-paste-ready Git commands in the final response.
 - Include an exact `git add -- ...` command that lists only the files changed by the current task, including deleted and newly created files.

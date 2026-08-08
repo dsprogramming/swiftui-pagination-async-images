@@ -25,6 +25,8 @@ final class CharacterListViewModel {
     private let service: any CharacterService
     private let layoutPreferenceStore: any CharacterListLayoutPreferenceStore
     private let favoriteStore: any CharacterFavoriteStore
+    /// Suspends name edits without coupling deterministic tests to wall-clock time.
+    private let searchDebounceSleep: @Sendable (Duration) async throws -> Void
     private let viewStateFactory = CharacterListViewStateFactory()
     private var favoriteCharacterIDs: Set<Int>
 
@@ -47,11 +49,15 @@ final class CharacterListViewModel {
     init(
         service: any CharacterService,
         layoutPreferenceStore: any CharacterListLayoutPreferenceStore,
-        favoriteStore: any CharacterFavoriteStore
+        favoriteStore: any CharacterFavoriteStore,
+        searchDebounceSleep: @escaping @Sendable (Duration) async throws -> Void = { duration in
+            try await Task.sleep(for: duration)
+        }
     ) {
         self.service = service
         self.layoutPreferenceStore = layoutPreferenceStore
         self.favoriteStore = favoriteStore
+        self.searchDebounceSleep = searchDebounceSleep
         layout = layoutPreferenceStore.load() ?? .list
         favoriteCharacterIDs = favoriteStore.load()
     }
@@ -147,10 +153,11 @@ final class CharacterListViewModel {
         self.searchText = searchText
         searchDebounceTask?.cancel()
         let pendingSearchText = searchText
+        let searchDebounceSleep = searchDebounceSleep
 
-        searchDebounceTask = Task { [weak self, pendingSearchText] in
+        searchDebounceTask = Task { [weak self, pendingSearchText, searchDebounceSleep] in
             do {
-                try await Task.sleep(for: Self.searchDebounceDuration)
+                try await searchDebounceSleep(Self.searchDebounceDuration)
             } catch is CancellationError {
                 return
             } catch {

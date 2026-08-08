@@ -11,14 +11,14 @@ Swift Testing for unit tests, XCTest for UI tests ([ADR-11](03-Architecture.md#a
 | API layer | `APIClient` against a stubbed `URLProtocol` | moderate | milliseconds |
 | View model | page sequencing, refresh races, error states | moderate | milliseconds, async |
 | `ImageLoader` | dedup, reference counting, cancellation | moderate | milliseconds, async |
-| UI | focused offline integration and presentation scenarios | nine | seconds |
+| UI | focused offline integration and presentation scenarios | ten | seconds |
 
 The bottom two rows carry the project.
 Everything interesting here is a concurrency property, and concurrency properties are not something a UI test can pin down.
 
 ## 2. The two seams
 
-There are exactly two places where the real world is replaced, and choosing them well is most of what makes these tests deterministic.
+There are exactly two places where external data sources are replaced, and choosing them well is most of what makes these tests deterministic.
 
 **Above the network: a fake `CharacterService`.**
 Everything in `CharacterListViewModel` is tested against a fake conforming to [the one-method protocol](02-API-Contract.md#7-the-service-protocol).
@@ -54,6 +54,13 @@ That third one is the trick that makes reference counting testable.
 `Mock` is not used — in the Swift community it has come to mean all three and therefore means nothing.
 
 All of it lives in `PaginationAndAsyncImagesTests/TestSupport/`, which belongs to the test target only and never ships in the bundle.
+
+**For name-search timing: an injected sleeper.** This is a coordination input rather
+than a third data-source seam. `CharacterListViewModel` defaults to a two-second
+`Task.sleep` in production. Search tests inject `TestSearchDebounceSleeper`, wait until
+each suspension is registered, and release the chosen attempt explicitly. This proves
+the exact duration and cancellation ordering without waiting on wall time or adding
+`Task.sleep` to a test.
 
 ## 3. The network policy
 
@@ -148,15 +155,21 @@ Delete the generation comparison and it is the only test that goes red — which
 
 | Test | Expectation |
 |---|---|
-| Name query | A non-empty query adds `name`; blank input omits it |
-| Debounce | Only the final edit after two seconds resets paging and requests page 1 |
+| Name query | A non-empty query adds `name`; blank and whitespace-only input omit it |
+| Debounce | Only the final edit after the injected two-second suspension resets paging and requests page 1 |
 | Query and status | The request includes both current parameters |
-| Stale response | A response for the prior query cannot overwrite the new result set |
+| Reset and replacement | A query clears the old paging cursor, requests page 1, and replaces rather than appends the prior feed |
+| Stale response | The prior query is cancelled and its eventual response cannot overwrite the new result set |
 | No match | A first-page 404 for a name query becomes the intentional no-results state |
+| Later-page 404 | A later search page remains an inline recoverable failure |
 | Clear query | The current status-filtered feed reloads without `name` |
+| Status change | Cancels the pending debounce and immediately requests page 1 with the current text and selected status |
+| Refresh | Cancels the pending debounce and immediately refreshes page 1 with the current text and status |
+| Retry | Reuses the active name, status, and failed page |
+| Offline UI | Name search composes with status, clears back to the status feed, and presents useful no-results copy without network access |
 
-These required cases remain pending in Step 22 and are tracked by technical-debt row
-12 in the development plan.
+These cases use the fake service, the controllable sleeper, and the launch-argument
+fixture service; none waits on the real API or uses `Task.sleep` in test code.
 
 ### Character favorites
 
@@ -300,6 +313,8 @@ launch argument:
 8. Repeat both tabs and both Character layouts in dark mode.
 9. Select Grid after loading a second Character page, push detail, terminate, and
    relaunch; verify Grid is restored while the loaded page and navigation path are not.
+10. Select a status, search by name, clear back to that status feed, and verify an
+    unmatched search shows localized no-results guidance that applies to either input.
 
 No network, no timing assertions, no screenshot comparison.
 A UI test here proves the wiring is connected; every behavioural claim is made one level down where it can be made precisely.
