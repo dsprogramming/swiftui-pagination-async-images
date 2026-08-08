@@ -4,18 +4,26 @@ import SwiftUI
 @MainActor
 struct CompositionRoot: View {
     @State private var characterListViewModel: CharacterListViewModel
+    @State private var episodeListViewModel: EpisodeListViewModel
     @State private var imageLoader: ImageLoader
 
     init() {
-        let session = URLSession(configuration: .default)
-        let service: any CharacterService
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.urlCache = nil
+        sessionConfiguration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        let session = URLSession(configuration: sessionConfiguration)
+        let characterService: any CharacterService
+        let remoteEpisodeService: any EpisodeService
         if ProcessInfo.processInfo.arguments.contains("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE") {
-            service = LaunchArgumentCharacterService()
+            characterService = LaunchArgumentCharacterService()
+            fatalError()
         } else {
             let client = APIClient(baseURL: Self.apiBaseURL, session: session)
-            service = RemoteCharacterService(client: client)
+            characterService = RemoteCharacterService(client: client)
+            remoteEpisodeService = RemoteEpisodeService(client: client)
         }
-        _characterListViewModel = State(initialValue: CharacterListViewModel(service: service))
+        _characterListViewModel = State(initialValue: CharacterListViewModel(service: characterService))
+        _episodeListViewModel = State(initialValue: EpisodeListViewModel(service: remoteEpisodeService))
         _imageLoader = State(initialValue: ImageLoader(session: session))
     }
 
@@ -27,7 +35,7 @@ struct CompositionRoot: View {
             .accessibilityIdentifier("characters-tab")
 
             Tab("episodes.title", systemImage: "tv") {
-                EpisodesView()
+                EpisodesView(viewModel: episodeListViewModel)
             }
             .accessibilityIdentifier("episodes-tab")
         }
