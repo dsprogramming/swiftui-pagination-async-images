@@ -2,6 +2,8 @@ import SwiftUI
 
 struct CharacterDetailView: View {
     let character: Character
+    let isFavorite: Bool
+    let toggleFavorite: () -> Void
 
     var body: some View {
         ScrollView {
@@ -41,6 +43,11 @@ struct CharacterDetailView: View {
         }
         .navigationTitle(character.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                FavoriteButton(isFavorite: isFavorite, action: toggleFavorite)
+            }
+        }
     }
 
     private var statusTitle: String {

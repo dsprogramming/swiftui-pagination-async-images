@@ -15,6 +15,7 @@ struct CompositionRoot: View {
         let characterService: any CharacterService
         let episodeService: any EpisodeService
         let layoutPreferenceStore = UserDefaultsCharacterListLayoutPreferenceStore()
+        let favoriteStore = UserDefaultsCharacterFavoriteStore()
         if ProcessInfo.processInfo.arguments.contains("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES") {
             characterService = LaunchArgumentCharacterService()
             episodeService = LaunchArgumentEpisodeService()
@@ -26,7 +27,8 @@ struct CompositionRoot: View {
         _characterListViewModel = State(
             initialValue: CharacterListViewModel(
                 service: characterService,
-                layoutPreferenceStore: layoutPreferenceStore
+                layoutPreferenceStore: layoutPreferenceStore,
+                favoriteStore: favoriteStore
             )
         )
         _episodeListViewModel = State(initialValue: EpisodeListViewModel(service: episodeService))

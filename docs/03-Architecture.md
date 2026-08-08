@@ -39,6 +39,9 @@ PaginationAndAsyncImages/
                     CharacterListItemViewState.swift, CharacterListLayout.swift,
                     CharacterListLayoutPreferenceStore.swift,
                     UserDefaultsCharacterListLayoutPreferenceStore.swift,
+                    CharacterFavoriteStore.swift,
+                    UserDefaultsCharacterFavoriteStore.swift,
+                    CharacterListViewStateFactory.swift,
                     CharacterRow.swift, CharacterGridCard.swift, CharacterListState.swift
     Detail/         CharacterDetailView.swift
   Episodes/
@@ -55,6 +58,8 @@ PaginationAndAsyncImages/
     RemoteImage.swift
   DesignSystem/
     ErrorStateView.swift
+    ErrorMessageFactory.swift
+    FavoriteButton.swift
     LoadingFooter.swift
 ```
 
@@ -66,7 +71,7 @@ That is not hypothetical scaling talk — it is the test of whether the loader w
 
 ```
 App ──▶ everything (it is the composition root, and only it may know everything)
-Characters/List, Characters/Detail ──▶ Characters/Model, Images, DesignSystem
+Characters/List, Characters/Detail ──▶ Characters/Model, Images, DesignSystem, Networking
 Episodes/List ──▶ Episodes/Model, DesignSystem
 Characters/Service ──▶ Characters/Model, Model, Networking
 Episodes/Service ──▶ Episodes/Model, Model, Networking
@@ -117,6 +122,7 @@ This is a concurrency project, so the isolation of every type is a stated decisi
 | Type | Isolation | Why |
 |---|---|---|
 | `CharacterListViewModel` | `@MainActor @Observable` | it *is* UI state; making it anything else buys a hop and costs correctness |
+| `CharacterFavoriteStore` | `@MainActor` | it reads and writes local preference data while assembling and changing UI state |
 | `EpisodeListViewModel` | `@MainActor @Observable` | its derived presentation state and operation phase must change atomically with its items and cursor |
 | `RemoteCharacterService`, `RemoteEpisodeService` | `nonisolated`, `Sendable` | must be callable from anywhere, must not hop to main |
 | `APIClient` | `nonisolated`, `Sendable` | same |
@@ -543,3 +549,36 @@ new feed. Search text remains process-local: neither it nor its results are stor
 Rejected: debouncing in the view. That would put request timing and cancellation policy
 in SwiftUI, where it cannot be exercised through the service seam and would duplicate
 the view model's existing pagination coordination.
+
+### ADR-29 — Favorite identifiers persist through an injected local store
+
+Favorites are local presentation state. `CharacterFavoriteStore` exposes a set of
+character identifiers and is injected into `CharacterListViewModel` from
+`CompositionRoot`. Its `UserDefaults` implementation stores a sorted `[Int]` under one
+dedicated key; it never serializes a `Character`, an API response, or any remote state.
+The set is read during view-model initialization, so an already-favorited character
+renders as selected on the first screen update after launch.
+
+The view model owns the current identifier set and exposes `toggleFavorite` as its
+mutation action. `CharacterListItemViewState.isFavorite` is a derived render snapshot:
+the computed item-state array is recreated from the private Character array and the
+private favorite-ID set, and is never stored as a second mutable source of truth. List,
+grid, and detail controls call the same view-model action, and their images switch
+between `star` and `star.fill`.
+
+`CharacterRow` and `CharacterGridCard` own their complete visual composition, including
+the favorite control. They receive `onSelect` and `onToggleFavorite` intent closures and
+know nothing about navigation paths, stores, or view models. Their selection control
+and favorite button are sibling interactive elements, avoiding a `Button` nested inside
+a `NavigationLink` while keeping each component reusable in another presentation.
+
+Step 23 also introduces presentation factories. `CharacterListViewStateFactory` maps
+`Character` into the list's display-ready value state, while `ErrorMessageFactory`
+maps `APIError` into localized copy. `APIError` no longer knows about UI strings, which
+keeps the networking boundary reusable. The generic error factory lives in
+`DesignSystem` because both Character and Episode presentations use it.
+
+Rejected: a remote favorite endpoint or a server-backed state. The API contract has no
+such resource, and this feature is intentionally local. Rejected: storing item view
+states and mutating their favorite fields independently; that would duplicate the
+identifier set and require synchronization between two mutable sources of truth.

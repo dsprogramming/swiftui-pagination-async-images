@@ -375,9 +375,9 @@ Debt that is not written down is debt that has been forgotten.
 | 7 | No SwiftLint — banned constructs (force unwrap/try/cast, TODO/FIXME) enforced by review only | A banned construct lands in a PR and nobody catches it in review | Any step where review is rushed or skipped | Add SwiftLint config + build phase with those rules as errors | open |
 | 8 | One blank page in the launch-argument character service before Step 14 | The UI smoke test could prove only an offline launch, not pagination or accessible row content | Step 14 | Replaced it with a deterministic two-page fixture and assertions | resolved in Step 14 |
 | 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | resolved in Step 16 |
-| 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | open, out of scope for v1 |
-| 11 | `APIError` in `Networking` maps itself to localized user-facing copy | The network boundary knows presentation concerns, so changing error copy requires editing a lower layer and the boundary cannot be reused independently of the UI | When the Favorites feature introduces a presentation mapping layer | Add a `ViewStateFactory` in the presentation layer; move `APIError` → error-copy mapping there alongside `Character` → view-state mapping and favorite state | open, planned with Favorites |
-| 12 | Automated test additions from Step 20 onward are deferred at the user's request; only existing tests may be updated when an implementation change requires it | New behaviour can regress without dedicated coverage, and the full suite will not demonstrate the intended cross-feature and future-step guarantees | Before release, CI adoption, or the next change to any deferred behaviour | Add the missing test cases from Step 20 and each subsequent development-plan step, then run and require the complete suite before closing this row | open, deferred by user request |
+| 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | resolved in Step 23 |
+| 11 | `APIError` in `Networking` maps itself to localized user-facing copy | The network boundary knows presentation concerns, so changing error copy requires editing a lower layer and the boundary cannot be reused independently of the UI | When the Favorites feature introduces a presentation mapping layer | Add a `ViewStateFactory` in the presentation layer; move `APIError` → error-copy mapping there alongside `Character` → view-state mapping and favorite state | resolved in Step 23 |
+| 12 | Automated test additions from Step 20 onward are deferred at the user's request; only existing tests may be updated when an implementation change requires it | New behaviour can regress without dedicated coverage, and the full suite will not demonstrate the intended cross-feature and future-step guarantees | Before release, CI adoption, or the next change to any deferred behaviour | Add the missing test cases from Step 20 and each subsequent development-plan step, including Step 23 favorites, then run and require the complete suite before closing this row | open, deferred by user request |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 
@@ -385,7 +385,7 @@ New rows are added at the moment a simplification is accepted, not at the moment
 
 ## v2 — Confirmed extension plan
 
-The v1 plan is complete. Steps 15–22 extend the app with a two-tab root, a second
+The v1 plan is complete. Steps 15–23 extend the app with a two-tab root, a second
 paginated resource, two character layouts, server-side status filtering, and debounced
 server-side name search.
 Every step remains subject to the Definition of Done above.
@@ -400,8 +400,8 @@ Every step remains subject to the Definition of Done above.
   plus server-side name search. Both parameters compose, so every page belongs to the
   selected status/name query.
 - Step 21 preserves the selected character layout across app launches. Only this
-  presentation preference persists; the loaded feed, selected status filter, name
-  search text, and navigation path remain process-local.
+  presentation preference and Step 23's favorite identifiers persist; the loaded feed,
+  selected status filter, name search text, and navigation path remain process-local.
 - Episodes come from `GET /episode`. The initial Episodes tab is a paginated list;
   episode filtering and an episode detail screen are out of scope.
 - The second paginated resource is the proof point for the existing pagination
@@ -575,6 +575,42 @@ query or status response to overwrite the current feed.
 **Criterion:** after typing a name and waiting two seconds, the Characters tab shows
 only that server-side result set; clearing the query restores the current
 status-filtered feed without a stale response replacing it.
+
+---
+
+## Step 23 — Local character favorites
+
+**Goal:** let users mark characters as local favorites without adding a remote API
+state or leaking mutable selection into list item value states.
+
+**Decisions confirmed:** favorites persist across full app relaunches; the favorite
+control appears in character list, grid, and detail. See
+[ADR-29](03-Architecture.md#adr-29--favorite-identifiers-persist-through-an-injected-local-store).
+
+**Read before implementation:** [01-Specification](01-Specification.md),
+[03-Architecture](03-Architecture.md), and [06-Testing](06-Testing.md).
+
+- [x] Add an injected `CharacterFavoriteStore` backed by `UserDefaults`; persist only
+  character IDs and restore them before the Character screen renders.
+- [x] Keep favorite IDs and the `toggleFavorite` action in `CharacterListViewModel`;
+  derive `CharacterListItemViewState.isFavorite` from those IDs without storing a
+  second mutable item-state array.
+- [x] Add the accessible local favorite control to list, grid, and detail. Its symbol
+  switches between `star` and `star.fill`, and activating it does not navigate from a
+  list or grid item.
+- [x] Add presentation factories: move `Character` → list-item mapping out of the view
+  model and `APIError` → localized error copy out of `Networking`.
+- [x] Preserve pagination, filter, search, layout, and navigation behavior. Favorite
+  toggles must make no remote call and must not store full `Character` values.
+- [ ] Add the unit and UI coverage listed in [06-Testing](06-Testing.md#character-favorites).
+
+**Criterion:** toggling a character in one presentation immediately updates every
+visible favorite control; after relaunching, the same characters remain favorites while
+the feed itself remains process-local.
+
+**Test policy:** the final checkbox is deferred under technical-debt row 12 at the
+user's direction. Do not add or run tests for this step; only update existing test code
+when compilation requires it. Run build and build-for-testing only.
 
 ---
 

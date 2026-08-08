@@ -2,8 +2,30 @@ import SwiftUI
 
 struct CharacterGridCard: View {
     let item: CharacterListItemViewState
+    let onSelect: () -> Void
+    let onToggleFavorite: () -> Void
 
     var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Button(action: onSelect) {
+                characterContent
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.accessibilityLabel)
+            .accessibilityIdentifier(item.accessibilityIdentifier)
+
+            FavoriteButton(
+                isFavorite: item.isFavorite,
+                action: onToggleFavorite
+            )
+            .buttonStyle(.borderless)
+            .background(.regularMaterial, in: .circle)
+            .padding(8)
+        }
+    }
+
+    private var characterContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             RemoteImage(url: item.imageURL)
                 .frame(maxWidth: .infinity)
@@ -25,8 +47,5 @@ struct CharacterGridCard: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(item.accessibilityLabel)
-        .accessibilityIdentifier(item.accessibilityIdentifier)
     }
 }

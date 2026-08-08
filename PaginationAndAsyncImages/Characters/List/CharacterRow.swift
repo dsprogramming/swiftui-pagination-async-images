@@ -3,8 +3,31 @@ import SwiftUI
 
 struct CharacterRow: View {
     let item: CharacterListItemViewState
+    let onSelect: () -> Void
+    let onToggleFavorite: () -> Void
 
     var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Button(action: onSelect) {
+                characterContent
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.accessibilityLabel)
+            .accessibilityIdentifier(item.accessibilityIdentifier)
+
+            FavoriteButton(
+                isFavorite: item.isFavorite,
+                action: onToggleFavorite
+            )
+            .buttonStyle(.borderless)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var characterContent: some View {
         HStack(alignment: .top, spacing: 12) {
             RemoteImage(url: item.imageURL)
                 .frame(width: 56, height: 56)
@@ -24,9 +47,5 @@ struct CharacterRow: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(item.accessibilityLabel)
-        .accessibilityIdentifier(item.accessibilityIdentifier)
     }
 }

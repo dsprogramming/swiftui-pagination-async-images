@@ -17,7 +17,7 @@ struct CharacterListView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case let .failedFirst(error):
                     ErrorStateView(
-                        message: error.userFacingMessage,
+                        message: ErrorMessageFactory.message(for: error),
                         retry: viewModel.retry
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -29,7 +29,11 @@ struct CharacterListView: View {
                 }
             }
             .navigationDestination(for: Character.self) { character in
-                CharacterDetailView(character: character)
+                CharacterDetailView(
+                    character: character,
+                    isFavorite: viewModel.isFavorite(characterID: character.id),
+                    toggleFavorite: { viewModel.toggleFavorite(characterID: character.id) }
+                )
             }
             .navigationTitle(String(localized: "characters.title"))
             .toolbar {
@@ -114,12 +118,14 @@ struct CharacterListView: View {
     private var listFeed: some View {
         List {
             ForEach(viewModel.itemViewStates) { item in
-                NavigationLink(value: item.character) {
-                    CharacterRow(item: item)
+                CharacterRow(
+                    item: item,
+                    onSelect: { path.append(item.character) },
+                    onToggleFavorite: { viewModel.toggleFavorite(characterID: item.id) }
+                )
+                .onAppear {
+                    viewModel.itemDidAppear(item)
                 }
-                    .onAppear {
-                        viewModel.itemDidAppear(item)
-                    }
             }
 
             footer
@@ -140,10 +146,11 @@ struct CharacterListView: View {
                 spacing: 16
             ) {
                 ForEach(viewModel.itemViewStates) { item in
-                    NavigationLink(value: item.character) {
-                        CharacterGridCard(item: item)
-                    }
-                    .buttonStyle(.plain)
+                    CharacterGridCard(
+                        item: item,
+                        onSelect: { path.append(item.character) },
+                        onToggleFavorite: { viewModel.toggleFavorite(characterID: item.id) }
+                    )
                     .onAppear {
                         viewModel.itemDidAppear(item)
                     }
@@ -166,7 +173,7 @@ struct CharacterListView: View {
             LoadingFooter()
         case let .failedNext(error):
             ErrorStateView(
-                message: error.userFacingMessage,
+                message: ErrorMessageFactory.message(for: error),
                 retry: viewModel.retry
             )
         case .loadingFirst, .loaded, .refreshing, .failedFirst, .noResults, .endOfFeed:

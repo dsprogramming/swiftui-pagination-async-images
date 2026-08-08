@@ -24,9 +24,15 @@ final class CharacterListViewModel {
     private var appliedSearchTerm: String?
     private let service: any CharacterService
     private let layoutPreferenceStore: any CharacterListLayoutPreferenceStore
+    private let favoriteStore: any CharacterFavoriteStore
+    private let viewStateFactory = CharacterListViewStateFactory()
+    private var favoriteCharacterIDs: Set<Int>
 
     var itemViewStates: [CharacterListItemViewState] {
-        items.map(CharacterListItemViewState.init)
+        viewStateFactory.makeItemViewStates(
+            from: items,
+            favoriteCharacterIDs: favoriteCharacterIDs
+        )
     }
 
     var layoutToolbarSymbolName: String {
@@ -40,11 +46,14 @@ final class CharacterListViewModel {
 
     init(
         service: any CharacterService,
-        layoutPreferenceStore: any CharacterListLayoutPreferenceStore
+        layoutPreferenceStore: any CharacterListLayoutPreferenceStore,
+        favoriteStore: any CharacterFavoriteStore
     ) {
         self.service = service
         self.layoutPreferenceStore = layoutPreferenceStore
+        self.favoriteStore = favoriteStore
         layout = layoutPreferenceStore.load() ?? .list
+        favoriteCharacterIDs = favoriteStore.load()
     }
 
     func loadFirstPage() {
@@ -97,6 +106,19 @@ final class CharacterListViewModel {
 
         self.layout = layout
         layoutPreferenceStore.save(layout)
+    }
+
+    func isFavorite(characterID: Int) -> Bool {
+        favoriteCharacterIDs.contains(characterID)
+    }
+
+    func toggleFavorite(characterID: Int) {
+        if favoriteCharacterIDs.contains(characterID) {
+            favoriteCharacterIDs.remove(characterID)
+        } else {
+            favoriteCharacterIDs.insert(characterID)
+        }
+        favoriteStore.save(favoriteCharacterIDs)
     }
 
     func itemDidAppear(_ item: CharacterListItemViewState) {

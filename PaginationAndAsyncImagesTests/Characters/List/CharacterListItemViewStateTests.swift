@@ -17,7 +17,7 @@ struct CharacterListItemViewStateTests {
             imageURL: URL(fileURLWithPath: "/summer.png")
         )
 
-        let viewState = CharacterListItemViewState(character: character)
+        let viewState = CharacterListItemViewState(character: character, isFavorite: false)
 
         #expect(viewState.id == 42)
         #expect(viewState.character == character)

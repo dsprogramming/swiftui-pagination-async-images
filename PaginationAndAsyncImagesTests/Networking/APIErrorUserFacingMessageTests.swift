@@ -2,20 +2,20 @@ import Foundation
 import Testing
 @testable import PaginationAndAsyncImages
 
-@Suite("APIError user-facing messages")
-struct APIErrorUserFacingMessageTests {
+@Suite("ErrorMessageFactory")
+struct ErrorMessageFactoryTests {
     @Test("an offline transport error has dedicated recovery copy")
     func offlineTransportErrorHasDedicatedRecoveryCopy() {
         let error = APIError.transport(URLError(.notConnectedToInternet))
 
-        #expect(error.userFacingMessage == "No internet connection.")
+        #expect(ErrorMessageFactory.message(for: error) == "No internet connection.")
     }
 
     @Test("other transport errors use the server-reachability copy")
     func otherTransportErrorsUseServerReachabilityCopy() {
         let error = APIError.transport(URLError(.timedOut))
 
-        #expect(error.userFacingMessage == "Couldn't reach the server.")
+        #expect(ErrorMessageFactory.message(for: error) == "Couldn't reach the server.")
     }
 
     @Test(arguments: [
@@ -27,6 +27,6 @@ struct APIErrorUserFacingMessageTests {
         )
     ])
     func nonTransportErrorsUseGenericCopy(error: APIError) {
-        #expect(error.userFacingMessage == "Something went wrong.")
+        #expect(ErrorMessageFactory.message(for: error) == "Something went wrong.")
     }
 }

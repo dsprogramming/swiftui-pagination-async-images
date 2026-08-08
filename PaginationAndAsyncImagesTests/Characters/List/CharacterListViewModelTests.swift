@@ -644,7 +644,8 @@ struct CharacterListViewModelTests {
     private func makeViewModel(service: any CharacterService) -> CharacterListViewModel {
         CharacterListViewModel(
             service: service,
-            layoutPreferenceStore: InMemoryLayoutPreferenceStore()
+            layoutPreferenceStore: InMemoryLayoutPreferenceStore(),
+            favoriteStore: UserDefaultsCharacterFavoriteStore()
         )
     }
 

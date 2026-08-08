@@ -146,6 +146,19 @@ Delete the generation comparison and it is the only test that goes red — which
 
 These cases are deferred under technical-debt row 12 in the development plan.
 
+### Character favorites
+
+| Test | Expectation |
+|---|---|
+| Store round trip | Saving favorite identifiers restores exactly those identifiers on a new store instance; no `Character` value is persisted |
+| Toggle | Toggling an identifier adds it, then toggling again removes it and persists each result |
+| Relaunch restoration | A view model created with the saved store reports the identifier as favorite before its first page completes |
+| Shared presentation state | Toggling from list, grid, or detail is reflected by all three controls without changing pagination, filters, search, or navigation |
+| Local-only boundary | A favorite toggle makes no `CharacterService` request |
+| Offline UI | The accessible star button exposes the correct selected state and switches between `star` and `star.fill` in list, grid, and detail |
+
+These cases are deferred under technical-debt row 12 in the development plan.
+
 ### Episode list state-machine comparison
 
 The Episode list repeats the pagination tests through its independent `LoadKind` and
@@ -296,6 +309,7 @@ Every rule in [01-Specification](01-Specification.md#4-behaviour-rules) maps to 
 | BR-11 | "one of two cancels", "last observer cancels" |
 | BR-12 | "limits are set", "memory-warning notification", "cost is the decoded size" |
 | BR-13 | source scan for `AsyncImage` ([ADR-03](03-Architecture.md#adr-03--no-asyncimage-no-third-party-libraries)) |
+| BR-14 | Character favorites table ([§4](#character-favorites)); deferred under technical-debt row 12 |
 
 If a rule is added to the specification, a row is added here in the same commit.
 A rule with no row is a rule that will be broken without anyone noticing.

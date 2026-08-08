@@ -13,7 +13,7 @@ struct EpisodeListView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case let .failedFirst(error):
                     ErrorStateView(
-                        message: error.userFacingMessage,
+                        message: ErrorMessageFactory.message(for: error),
                         retry: viewModel.retry
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,7 +55,7 @@ struct EpisodeListView: View {
             LoadingFooter()
         case let .failedNext(error):
             ErrorStateView(
-                message: error.userFacingMessage,
+                message: ErrorMessageFactory.message(for: error),
                 retry: viewModel.retry
             )
         case .loadingFirst, .loaded, .refreshing, .failedFirst, .endOfFeed:

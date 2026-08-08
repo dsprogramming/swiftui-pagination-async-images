@@ -81,6 +81,8 @@ Words that must **not** appear in the code: `Manager`, `Helper`, `Util`, `Mock`,
 - A full-screen error state with Retry when the *first* page fails.
 - Pull-to-refresh.
 - Tapping a row opens the detail screen.
+- An accessible favorite button is available in both list layouts. It switches between
+  `star` and `star.fill` without navigating to the detail screen.
 
 Screen states: `loadingFirst`, `loaded`, `loadingNext`, `refreshing`, `failedFirst`,
 `failedNext`, `noResults`, `endOfFeed`.
@@ -91,6 +93,7 @@ The full state table and the legal transitions are in [04-Pagination, section 2]
 - A large image, name, species, gender, status, origin and current location.
 - No network request of its own: the character is already in hand from the list.
   The image comes from the shared loader, so it is normally a cache hit and appears instantly.
+- An accessible favorite button toggles the same local favorite state as the list.
 
 ## 4. Behaviour rules
 
@@ -112,6 +115,7 @@ A rule with no test that fails when the rule is removed does not exist.
 | **BR-11** | A shared download is cancelled only when its **last** observer goes away. One of two observers disappearing does not stop the download. | `ImageLoader` reference counting |
 | **BR-12** | The image cache is memory-only and bounded by **both** a count limit and a cost limit, and is emptied on memory pressure. | `ImageMemoryCache` |
 | **BR-13** | `AsyncImage` appears nowhere in the codebase. | enforced by review and by a source-scanning test |
+| **BR-14** | Favorite state is local and persists only character identifiers across app launches. Toggling it never creates a remote request or stores a `Character` value. | `CharacterFavoriteStore`, `CharacterListViewModel` |
 
 Two of these rules deliberately contradict `docs/spec.md`: BR-3 and BR-11.
 Both changes are recorded in the [changes table](README.md#changes-vs-specmd) and justified in [ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row) and [ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation).
@@ -130,8 +134,8 @@ There are exactly two error slots, and every failure lands in one of them.
 Alerts are not used for load failures.
 An alert interrupts, and a failed page is not an interruption — it is a state of the screen.
 
-Message copy is chosen by the `APIError` case, and only the offline case gets bespoke wording ([BR-9](#4-behaviour-rules)).
-The full mapping is in [02-API-Contract, section 8](02-API-Contract.md#8-apierror).
+Message copy is chosen in the presentation layer by the `APIError` case, and only the
+offline case gets bespoke wording ([BR-9](#4-behaviour-rules)).
 
 ## 6. Out of scope for v1
 

@@ -6,6 +6,7 @@ struct CharacterListItemViewState: Identifiable, Equatable, Sendable {
     let species: String
     let statusTitle: String
     let imageURL: URL
+    let isFavorite: Bool
     let accessibilityLabel: String
     let accessibilityIdentifier: String
 
@@ -13,12 +14,13 @@ struct CharacterListItemViewState: Identifiable, Equatable, Sendable {
         character.id
     }
 
-    init(character: Character) {
+    init(character: Character, isFavorite: Bool) {
         self.character = character
         name = character.name
         species = character.species
         statusTitle = Self.statusTitle(for: character.status)
         imageURL = character.imageURL
+        self.isFavorite = isFavorite
         accessibilityLabel = String(
             format: String(localized: "character-list-item.accessibility-label"),
             locale: .current,
