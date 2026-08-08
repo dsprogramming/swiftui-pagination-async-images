@@ -523,6 +523,6 @@ never briefly shows List before switching to Grid. The store and its protocol ar
 `@MainActor`: preference access happens only while assembling UI state, and no
 background work depends on it.
 
-This item intentionally reads only. Persisting a newly selected layout remains the
-next Step 21 item and must not be coupled to loading, pagination, filtering, or
-navigation state.
+A layout change is written from `selectLayout(_:)` only. It does not reload, reset, or
+otherwise change the feed, selected status filter, failures, refresh state, or
+navigation path.

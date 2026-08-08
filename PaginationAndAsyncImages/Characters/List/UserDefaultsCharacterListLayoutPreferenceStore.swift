@@ -12,15 +12,12 @@ final class UserDefaultsCharacterListLayoutPreferenceStore: CharacterListLayoutP
 
     func load() -> CharacterListLayout? {
         guard let rawValue = userDefaults.string(forKey: Self.selectedLayoutKey) else {
-            print("load: nil")
             return nil
         }
-        print("load: \(rawValue)")
         return CharacterListLayout(rawValue: rawValue)
     }
-    
+
     func save(_ layout: CharacterListLayout) {
         userDefaults.set(layout.rawValue, forKey: Self.selectedLayoutKey)
-        print("save: \(layout.rawValue)")
     }
 }

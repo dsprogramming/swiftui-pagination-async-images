@@ -538,7 +538,7 @@ see [ADR-27](03-Architecture.md#adr-27--layout-restoration-uses-an-injected-user
 
 - [x] Restore the last selected layout before the Characters screen is first rendered;
   use list layout when no preference exists.
-- [ ] Persist a layout change without reloading, resetting, or otherwise changing the
+- [x] Persist a layout change without reloading, resetting, or otherwise changing the
   character feed.
 - [ ] Keep the loaded items, pagination cursor, status filter, failures, refresh state,
   and navigation path process-local.

@@ -88,7 +88,7 @@ final class CharacterListViewModel {
         guard self.layout != layout else {
             return
         }
-        
+
         self.layout = layout
         layoutPreferenceStore.save(layout)
     }
