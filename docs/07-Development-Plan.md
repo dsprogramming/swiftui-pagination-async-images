@@ -377,7 +377,7 @@ Debt that is not written down is debt that has been forgotten.
 | 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | resolved in Step 16 |
 | 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | resolved in Step 23 |
 | 11 | `APIError` in `Networking` maps itself to localized user-facing copy | The network boundary knows presentation concerns, so changing error copy requires editing a lower layer and the boundary cannot be reused independently of the UI | When the Favorites feature introduces a presentation mapping layer | Add a `ViewStateFactory` in the presentation layer; move `APIError` → error-copy mapping there alongside `Character` → view-state mapping and favorite state | resolved in Step 23 |
-| 12 | Automated test additions from Step 20 onward are deferred at the user's request; only existing tests may be updated when an implementation change requires it | New behaviour can regress without dedicated coverage, and the full suite will not demonstrate the intended cross-feature and future-step guarantees | Before release, CI adoption, or the next change to any deferred behaviour | Add the missing test cases from Step 20 and each subsequent development-plan step, including Step 23 favorites, then run and require the complete suite before closing this row | open, deferred by user request |
+| 12 | Step 20 automated coverage is complete, but the required automated test additions in Steps 21–23 remain unimplemented; no testing deferral remains | The layout-persistence, search, and favorites behaviours can regress without their dedicated coverage, and the full suite does not yet demonstrate those guarantees | Before release, CI adoption, or the next change to any still-uncovered behaviour | Implement each unchecked test item in Steps 21–23, then run and require the complete suite before closing this row | open, automated tests required |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 
@@ -517,12 +517,13 @@ changing the Characters tab's state.
   status-filtered character pages, and paginated Episodes pages.
 - [x] Rename the shared launch argument so it no longer describes only the Character
   fixture service.
-- [ ] Add UI tests for list/grid switching, status filtering, tab switching, and
+- [x] Add UI tests for list/grid switching, status filtering, tab switching, and
   episode pagination.
-- [ ] Verify accessibility labels, identifiers, Dynamic Type, and dark mode for both
+- [x] Verify accessibility labels, identifiers, Dynamic Type, and dark mode for both
   tabs and both character layouts.
-- [ ] Reassess the two pagination implementations and record whether a generic
-  abstraction would remove duplication without obscuring their behaviour.
+- [x] Reassess the two pagination implementations and record whether a generic
+  abstraction would remove duplication without obscuring their behaviour
+  ([ADR-30](03-Architecture.md#adr-30--pagination-orchestration-remains-feature-specific)).
 
 **Criterion:** the full suite passes without real API access, and a tab switch cannot
 cross-contaminate the two resources' state.
@@ -608,9 +609,8 @@ control appears in character list, grid, and detail. See
 visible favorite control; after relaunching, the same characters remain favorites while
 the feed itself remains process-local.
 
-**Test policy:** the final checkbox is deferred under technical-debt row 12 at the
-user's direction. Do not add or run tests for this step; only update existing test code
-when compilation requires it. Run build and build-for-testing only.
+**Test policy:** automated tests are required. Technical-debt row 12 remains open until
+the unchecked coverage in Steps 21–23 is implemented and the complete suite passes.
 
 ---
 

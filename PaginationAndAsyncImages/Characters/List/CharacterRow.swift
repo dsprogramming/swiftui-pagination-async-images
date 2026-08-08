@@ -14,7 +14,6 @@ struct CharacterRow: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.accessibilityLabel)
             .accessibilityIdentifier(item.accessibilityIdentifier)
 

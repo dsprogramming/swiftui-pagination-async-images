@@ -11,7 +11,6 @@ struct CharacterGridCard: View {
                 characterContent
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.accessibilityLabel)
             .accessibilityIdentifier(item.accessibilityIdentifier)
 
@@ -35,12 +34,10 @@ struct CharacterGridCard: View {
 
             Text(item.name)
                 .font(.headline)
-                .lineLimit(2)
 
             Text(item.species)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
 
             Text(item.statusTitle)
                 .font(.caption)

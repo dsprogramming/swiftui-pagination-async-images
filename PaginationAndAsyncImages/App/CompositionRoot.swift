@@ -3,9 +3,15 @@ import SwiftUI
 
 @MainActor
 struct CompositionRoot: View {
+    private enum TabSelection: Hashable {
+        case characters
+        case episodes
+    }
+
     @State private var characterListViewModel: CharacterListViewModel
     @State private var episodeListViewModel: EpisodeListViewModel
     @State private var imageLoader: ImageLoader
+    @State private var selectedTab = TabSelection.characters
 
     init() {
         let sessionConfiguration = URLSessionConfiguration.ephemeral
@@ -36,17 +42,22 @@ struct CompositionRoot: View {
     }
 
     var body: some View {
-        TabView {
-            Tab("characters.title", systemImage: "person.3") {
+        TabView(selection: $selectedTab) {
+            Tab("characters.title", systemImage: "person.3", value: .characters) {
                 CharacterListView(viewModel: characterListViewModel)
             }
             .accessibilityIdentifier("characters-tab")
 
-            Tab("episodes.title", systemImage: "tv") {
+            Tab("episodes.title", systemImage: "tv", value: .episodes) {
                 EpisodeListView(viewModel: episodeListViewModel)
             }
             .accessibilityIdentifier("episodes-tab")
         }
+        .background(
+            TabBarAccessibilityIdentifierInstaller(
+                identifiers: ["characters-tab", "episodes-tab"]
+            )
+        )
         .environment(\.imageLoader, imageLoader)
     }
 

@@ -196,7 +196,11 @@ Follows from [the quality bar](01-Specification.md#11-code-quality-bar--the-base
 
 **Logging.** `os.Logger` with one subsystem and a category per area (`networking`, `images`, `pagination`). Two things are always logged: a `.decoding` error (the contract broke) and an image download that finished after its last observer left (proof the reference counting is behaving). Nothing that identifies a user, because there is no reason to start that habit on a project where it is harmless.
 
-**Accessibility.** Every row has an accessibility label combining name, species and status — the visual layout splits them across lines, and VoiceOver should not read three fragments. Every row carries an `accessibilityIdentifier` for the UI test. Images have `.accessibilityHidden(true)` where the row's label already says what they are. Dynamic type is honoured: no fixed row heights.
+**Accessibility.** Every Character row or grid card combines name, species, and status
+into one accessibility label; every Episode row combines episode code, title, and air
+date. Rows and runtime tab buttons carry stable `accessibilityIdentifier` values for UI
+automation. Images have `.accessibilityHidden(true)` where the containing label already
+describes their content. Dynamic Type is honoured: no fixed row heights.
 
 **Documentation comments.** Required wherever the contract is not obvious from the signature. In this project that specifically means: `Status`'s lenient decoding, `ImageLoader`'s cancellation semantics, the generation counter, and the ordering inside `APIClient.send`. Not required on `Character.name`.
 
@@ -473,9 +477,9 @@ They contain no presentation or resource-specific policy: `Page<T>` is a value t
 `PaginationCursor` only turns the API cursor into the page number required for retry.
 
 The feature-specific DTOs and service protocols remain within their respective
-`Service/` folders. This shares an already-proven transport-neutral primitive without
-pre-emptively introducing the generic paginator deferred until after both resources have
-been implemented.
+`Service/` folders. This shares an already-proven transport-neutral primitive while
+keeping the feature orchestration separate for the comparison recorded in
+[ADR-30](#adr-30--pagination-orchestration-remains-feature-specific).
 
 ### ADR-25 — Refresh has an explicit presentation state
 
@@ -511,10 +515,10 @@ The Episode view model stores only `[EpisodeListItemViewState]` as feed content.
 view state is constructed once when a page arrives, so there is no second raw Episode
 array that can diverge from what the view renders.
 
-Rejected for now: extracting a generic paginator before the Episode implementation.
-Two concrete, tested approaches provide evidence for the Step 20 abstraction review;
-premature extraction would force the two features into one model before its tradeoffs
-are visible.
+Rejected: extracting a generic paginator before the Episode implementation. Two
+concrete, tested approaches supplied the evidence evaluated in
+[ADR-30](#adr-30--pagination-orchestration-remains-feature-specific); extracting first
+would have forced the features into one model before its tradeoffs were visible.
 
 ### ADR-27 — Layout restoration uses an injected `UserDefaults` store
 
@@ -582,3 +586,29 @@ Rejected: a remote favorite endpoint or a server-backed state. The API contract 
 such resource, and this feature is intentionally local. Rejected: storing item view
 states and mutating their favorite fields independently; that would duplicate the
 identifier set and require synchronization between two mutable sources of truth.
+
+### ADR-30 — Pagination orchestration remains feature-specific
+
+The Character and Episode paginators share important invariants: each admits one load
+at a time, advances its cursor only after success, discards superseded responses with a
+generation token, preserves visible rows during refresh and later-page failure, and is
+exercised through an injected service. Those stable, transport-neutral concepts are
+already shared as `Page<Element>` and `PaginationCursor`.
+
+Their orchestration semantics do not yet form one coherent abstraction. Characters
+stores domain models and exposes a direct presentation state machine because status changes
+and debounced name edits reset the feed. A failed Character refresh retains its prior
+cursor and Retry continues from that cursor. Episodes stores display-ready row states
+and uses private `LoadKind` and `Phase` values so Retry repeats the failed operation; a
+failed refresh therefore retries page 1. Episodes has no query-reset behavior. These
+differences are intentional and independently tested.
+
+Decision: do not introduce a generic paginator. Factoring the current implementations
+would require policy closures, mode flags, or a larger generic state surface for load
+intent, storage mapping, query resets, failure presentation, and retry behavior. That
+would relocate rather than remove meaningful complexity and would make the two state
+machines harder to read and test.
+
+Keep sharing only the proven primitives and service seams. Reassess extraction when a
+third paginated feature establishes repeated operation semantics, or when Characters
+and Episodes converge on the same retry, refresh, storage, and query-reset policies.

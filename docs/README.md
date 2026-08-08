@@ -5,9 +5,9 @@ The point is technique, not a product: pagination, asynchronous image loading wi
 
 | Document | Contents |
 |---|---|
-| [01 — Specification](01-Specification.md) | goal, **quality bar**, terminology, screens, behaviour rules BR-1…BR-13, error presentation, scope boundaries, done criteria |
+| [01 — Specification](01-Specification.md) | goal, **quality bar**, terminology, screens, behaviour rules BR-1…BR-14, error presentation, scope boundaries, done criteria |
 | [02 — API contract](02-API-Contract.md) | endpoints, the response envelope, the cursor, DTO ↔ model mapping, `Status` decoding, `APIError`, the request pipeline |
-| [03 — Architecture](03-Architecture.md) | layers and folders, dependency rules, DI, the concurrency contract, engineering standards, 29 ADRs |
+| [03 — Architecture](03-Architecture.md) | layers and folders, dependency rules, DI, the concurrency contract, engineering standards, 30 ADRs |
 | [04 — Pagination](04-Pagination.md) | the state machine, the trigger and the guard, refresh and the generation counter, retry, a table of 12 race scenarios |
 | [05 — Image loading](05-Image-Loading.md) | `CacheKey`, the memory cache, reference-counted cancellation, download and decode, `RemoteImage` |
 | [06 — Testing](06-Testing.md) | the pyramid, the two seams, the network policy, test-case tables, behaviour-rule coverage map |
@@ -25,7 +25,8 @@ See [AGENTS.md](../AGENTS.md#working-language).
 
 **Code is written at the level of a Senior iOS Engineer in production on a large product with a large team.**
 
-The feature scope is deliberately tiny — two tabs, two list endpoints, no auth, no persistence.
+The feature scope is deliberately tiny — two tabs, two list endpoints, no auth, and
+only local layout and favorite-ID preferences rather than persisted feed data.
 The engineering quality is not.
 These are different axes, and cutting the first is never permission to cut the second.
 

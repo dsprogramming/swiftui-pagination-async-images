@@ -11,7 +11,7 @@ Swift Testing for unit tests, XCTest for UI tests ([ADR-11](03-Architecture.md#a
 | API layer | `APIClient` against a stubbed `URLProtocol` | moderate | milliseconds |
 | View model | page sequencing, refresh races, error states | moderate | milliseconds, async |
 | `ImageLoader` | dedup, reference counting, cancellation | moderate | milliseconds, async |
-| UI | one smoke scenario | one | seconds |
+| UI | focused offline integration and presentation scenarios | eight | seconds |
 
 The bottom two rows carry the project.
 Everything interesting here is a concurrency property, and concurrency properties are not something a UI test can pin down.
@@ -144,7 +144,8 @@ Delete the generation comparison and it is the only test that goes red — which
 | No match | A first-page 404 for a name query becomes the intentional no-results state |
 | Clear query | The current status-filtered feed reloads without `name` |
 
-These cases are deferred under technical-debt row 12 in the development plan.
+These required cases remain pending in Step 22 and are tracked by technical-debt row
+12 in the development plan.
 
 ### Character favorites
 
@@ -157,7 +158,8 @@ These cases are deferred under technical-debt row 12 in the development plan.
 | Local-only boundary | A favorite toggle makes no `CharacterService` request |
 | Offline UI | The accessible star button exposes the correct selected state and switches between `star` and `star.fill` in list, grid, and detail |
 
-These cases are deferred under technical-debt row 12 in the development plan.
+These required cases remain pending in Step 23 and are tracked by technical-debt row
+12 in the development plan.
 
 ### Episode list state-machine comparison
 
@@ -268,14 +270,23 @@ The last two rows of the identity group are the ones worth writing first.
 
 ## 7. UI tests
 
-XCTest scenarios use a fake service injected by launch argument:
+XCTest scenarios use Character and Episode fixture services injected by one shared
+launch argument:
 
-1. Launch, wait for the first row to exist.
-2. Swipe to the bottom; assert rows beyond the first page appear.
-3. Assert the accessibility label of a known row reads name, species and status as one phrase.
-4. Switch to the two-column grid after loading a second page; the loaded character remains present.
-5. Push a character detail screen, assert that the tab bar is hidden, then pop and
-   assert that it returns.
+1. Paginate the Character list and locate activatable rows by stable identifier.
+2. Switch to the two-column grid after loading a second page; verify the loaded
+   character and its combined accessibility label remain present.
+3. Select a status filter and verify the status-specific fixture feed replaces the
+   prior Character result set.
+4. Paginate both resources, switch tabs, and verify each tab retains only its own
+   loaded pages.
+5. Paginate Episodes and verify each row exposes a stable identifier plus one localized
+   accessibility label combining episode code, title, and air date.
+6. Push a character detail screen, verify the tab bar is hidden, then pop and verify
+   the identified runtime tab button returns.
+7. At the largest accessibility Dynamic Type category, verify both Character layouts,
+   both identified tab buttons, and the Episode list remain accessible and usable.
+8. Repeat both tabs and both Character layouts in dark mode.
 
 No network, no timing assertions, no screenshot comparison.
 A UI test here proves the wiring is connected; every behavioural claim is made one level down where it can be made precisely.
@@ -309,7 +320,7 @@ Every rule in [01-Specification](01-Specification.md#4-behaviour-rules) maps to 
 | BR-11 | "one of two cancels", "last observer cancels" |
 | BR-12 | "limits are set", "memory-warning notification", "cost is the decoded size" |
 | BR-13 | source scan for `AsyncImage` ([ADR-03](03-Architecture.md#adr-03--no-asyncimage-no-third-party-libraries)) |
-| BR-14 | Character favorites table ([§4](#character-favorites)); deferred under technical-debt row 12 |
+| BR-14 | Character favorites table ([§4](#character-favorites)); required by Step 23 and tracked by technical-debt row 12 |
 
 If a rule is added to the specification, a row is added here in the same commit.
 A rule with no row is a rule that will be broken without anyone noticing.
