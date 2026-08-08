@@ -377,6 +377,7 @@ Debt that is not written down is debt that has been forgotten.
 | 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | resolved in Step 16 |
 | 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | open, out of scope for v1 |
 | 11 | `APIError` in `Networking` maps itself to localized user-facing copy | The network boundary knows presentation concerns, so changing error copy requires editing a lower layer and the boundary cannot be reused independently of the UI | When the Favorites feature introduces a presentation mapping layer | Add a `ViewStateFactory` in the presentation layer; move `APIError` → error-copy mapping there alongside `Character` → view-state mapping and favorite state | open, planned with Favorites |
+| 12 | Automated test additions from Step 20 onward are deferred at the user's request; only existing tests may be updated when an implementation change requires it | New behaviour can regress without dedicated coverage, and the full suite will not demonstrate the intended cross-feature and future-step guarantees | Before release, CI adoption, or the next change to any deferred behaviour | Add the missing test cases from Step 20 and each subsequent development-plan step, then run and require the complete suite before closing this row | open, deferred by user request |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 
@@ -513,7 +514,7 @@ changing the Characters tab's state.
 
 - [x] Extend the launch-argument fixture services to cover Characters layouts,
   status-filtered character pages, and paginated Episodes pages.
-- [ ] Rename the shared launch argument so it no longer describes only the Character
+- [x] Rename the shared launch argument so it no longer describes only the Character
   fixture service.
 - [ ] Add UI tests for list/grid switching, status filtering, tab switching, and
   episode pagination.

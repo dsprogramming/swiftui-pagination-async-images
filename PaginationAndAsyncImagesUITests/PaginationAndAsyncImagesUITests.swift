@@ -8,7 +8,7 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     @MainActor
     func testPaginatedCharacterListUsesTheLaunchArgumentService() throws {
         let app = XCUIApplication()
-        app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
+        app.launchArguments.append("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES")
         app.launch()
 
         let firstCharacter = app.buttons["character-list-item-1"]
@@ -26,7 +26,7 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     @MainActor
     func testSwitchingTabsPreservesTheLoadedCharacterPages() throws {
         let app = XCUIApplication()
-        app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
+        app.launchArguments.append("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES")
         app.launch()
 
         let secondPageCharacter = app.buttons["character-list-item-21"]
@@ -49,7 +49,7 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     @MainActor
     func testSwitchingToGridPreservesTheLoadedCharacterPages() throws {
         let app = XCUIApplication()
-        app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
+        app.launchArguments.append("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES")
         app.launch()
 
         let secondPageCharacter = app.buttons["character-list-item-21"]
@@ -73,7 +73,7 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     @MainActor
     func testSelectingAStatusFilterReloadsTheOfflineCharacterFeed() throws {
         let app = XCUIApplication()
-        app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
+        app.launchArguments.append("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES")
         app.launch()
 
         let filterMenu = app.buttons["character-status-filter-menu"]
@@ -89,7 +89,7 @@ final class PaginationAndAsyncImagesUITests: XCTestCase {
     @MainActor
     func testPushingCharacterDetailHidesTheTabBar() throws {
         let app = XCUIApplication()
-        app.launchArguments.append("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE")
+        app.launchArguments.append("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES")
         app.launch()
 
         let firstCharacter = app.buttons["character-list-item-1"]

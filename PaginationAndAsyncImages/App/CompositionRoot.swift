@@ -14,7 +14,7 @@ struct CompositionRoot: View {
         let session = URLSession(configuration: sessionConfiguration)
         let characterService: any CharacterService
         let episodeService: any EpisodeService
-        if ProcessInfo.processInfo.arguments.contains("USE_LAUNCH_ARGUMENT_CHARACTER_SERVICE") {
+        if ProcessInfo.processInfo.arguments.contains("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES") {
             characterService = LaunchArgumentCharacterService()
             episodeService = LaunchArgumentEpisodeService()
         } else {
