@@ -11,6 +11,14 @@ This applies to documentation, code, code comments and docstrings, commit messag
 The skeleton was originally generated in Ukrainian; it has been translated.
 Nothing new is written in any other language. If non-English text is found anywhere in the repository, translating it is part of the current step, not a separate task.
 
+## Subagent policy
+
+Subagents may be used for independent read-heavy audits, exploration, testing analysis,
+and documentation review. The primary agent owns synthesis and every edit; parallel
+write-heavy work is prohibited. The primary agent must wait for every requested
+reviewer, use no more than three child agents, and keep ordinary small maintenance or
+implementation work single-agent.
+
 ## Documentation routing
 
 All project documentation lives in `docs/`.
@@ -44,9 +52,11 @@ This workflow does not run for repository maintenance, documentation-only admini
 
 ## Git handoff
 
-- Do not stage or commit as part of an implementation task. Return the exact handoff
-  commands instead. Executing either action requires a separate, later user request.
-- Never create a Git commit unless the user explicitly asks you to commit.
+- Do not stage as part of an implementation task. Return the exact handoff commands
+  instead. Staging requires a separate, later user request.
+- Never run `git commit` or request approval to run it, even when the user asks for a
+  commit. Print the complete copy-paste-ready `git commit -m "..."` command on one line
+  instead.
 - After every task that changes repository files, include exact copy-paste-ready Git commands in the final response.
 - Include an exact `git add -- ...` command that lists only the files changed by the current task, including deleted and newly created files.
 - Format every `git add` handoff as a multiline command: put `git add -- \` on the first line, indent each file path by four spaces on its own line, and end every path line except the last with `\`.
@@ -54,7 +64,8 @@ This workflow does not run for repository maintenance, documentation-only admini
 - Include an exact `git commit -m "..."` command with a suitable commit message.
 - For development-plan steps, follow the documented `step-NN:` commit-message policy.
 - For migration or repository-maintenance work, use an appropriate Conventional Commit prefix such as `chore:`, `docs:`, `test:`, `refactor:`, or `fix:`.
-- Do not execute the add or commit commands unless the user explicitly requests it.
+- Do not execute the add command unless the user explicitly requests it. Never execute
+  the commit command.
 - If the task produced no repository changes, explicitly state that no commit is required.
 
 ## Canonical commands
