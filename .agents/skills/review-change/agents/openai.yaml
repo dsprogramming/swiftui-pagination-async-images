@@ -1,0 +1,6 @@
+interface:
+  display_name: "Review Change"
+  short_description: "Run a parallel evidence-based change review"
+  default_prompt: "Use $review-change to review the requested baseline or branch range with all three specialist reviewers."
+policy:
+  allow_implicit_invocation: false

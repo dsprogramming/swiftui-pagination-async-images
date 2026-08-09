@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Project"
+  short_description: "Run complete offline project verification"
+  default_prompt: "Use $verify-project to run the complete offline repository verification and classify all warnings."
