@@ -29,7 +29,7 @@ final class EpisodeListViewModel {
 
     private static let logger = Logger(
         subsystem: "com.dsprogramming.paginationandasyncimages",
-        category: "episode-pagination"
+        category: "pagination"
     )
 
     private(set) var itemViewStates: [EpisodeListItemViewState] = []

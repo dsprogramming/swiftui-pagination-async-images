@@ -4,6 +4,10 @@ import OSLog
 @MainActor
 @Observable
 final class CharacterListViewModel {
+    /// Number of rows from the end that enter the next-page trigger window; zero means
+    /// only the last row. Keeping the policy here makes a distance change one edit.
+    static let prefetchDistance = 0
+
     private static let searchDebounceDuration: Duration = .seconds(2)
     private static let logger = Logger(
         subsystem: "com.dsprogramming.paginationandasyncimages",
@@ -25,6 +29,7 @@ final class CharacterListViewModel {
     private let service: any CharacterService
     private let layoutPreferenceStore: any CharacterListLayoutPreferenceStore
     private let favoriteStore: any CharacterFavoriteStore
+    private let prefetchDistance: Int
     /// Suspends name edits without coupling deterministic tests to wall-clock time.
     private let searchDebounceSleep: @Sendable (Duration) async throws -> Void
     private let viewStateFactory = CharacterListViewStateFactory()
@@ -50,6 +55,7 @@ final class CharacterListViewModel {
         service: any CharacterService,
         layoutPreferenceStore: any CharacterListLayoutPreferenceStore,
         favoriteStore: any CharacterFavoriteStore,
+        prefetchDistance: Int = CharacterListViewModel.prefetchDistance,
         searchDebounceSleep: @escaping @Sendable (Duration) async throws -> Void = { duration in
             try await Task.sleep(for: duration)
         }
@@ -57,13 +63,14 @@ final class CharacterListViewModel {
         self.service = service
         self.layoutPreferenceStore = layoutPreferenceStore
         self.favoriteStore = favoriteStore
+        self.prefetchDistance = max(0, prefetchDistance)
         self.searchDebounceSleep = searchDebounceSleep
         layout = layoutPreferenceStore.load() ?? .list
         favoriteCharacterIDs = favoriteStore.load()
     }
 
     func loadFirstPage() {
-        guard case .loadingFirst = state else {
+        guard case .loadingFirst = state, loadTask == nil else {
             return
         }
 
@@ -128,7 +135,15 @@ final class CharacterListViewModel {
     }
 
     func itemDidAppear(_ item: CharacterListItemViewState) {
-        guard item.id == items.last?.id else {
+        guard
+            let appearedIndex = items.firstIndex(where: { $0.id == item.id }),
+            !items.isEmpty
+        else {
+            return
+        }
+
+        let triggerIndex = max(0, items.count - prefetchDistance - 1)
+        guard appearedIndex >= triggerIndex else {
             return
         }
 
@@ -190,6 +205,12 @@ final class CharacterListViewModel {
         let requestSearchTerm = appliedSearchTerm
 
         loadTask = Task(priority: priority) { [service, requestFilter, requestSearchTerm] in
+            defer {
+                if loadGeneration == self.generation {
+                    self.loadTask = nil
+                }
+            }
+
             do {
                 let page = try await service.characters(
                     page: page,
@@ -244,7 +265,6 @@ final class CharacterListViewModel {
         appliedSearchTerm = searchTerm
         items = []
         nextPage = 1
-        state = .loadingFirst
-        loadFirstPage()
+        load(page: 1, replacingAll: true, isRefresh: false, priority: .userInitiated)
     }
 }

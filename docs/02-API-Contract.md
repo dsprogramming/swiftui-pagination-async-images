@@ -1,7 +1,9 @@
 # API contract
 
 This document is what `01-Specification.md` would have called a domain model, if there were a domain.
-There is not: the app owns five types with no invariants and no consistency boundaries.
+There is not: the remote-facing app model is six value types with no invariants or
+consistency boundaries — `Character`, `Place`, `Status`, `CharacterStatusFilter`,
+`Episode`, and `Page<T>`.
 What it does own is a contract with a remote service, and the interesting decisions all live at that boundary.
 
 ## 1. Source
@@ -86,7 +88,7 @@ CharacterPageDTO ──┐
 | `image: String` | `imageURL: URL` | a URL is a URL; failing to parse it is a decoding error, not a runtime surprise in a view |
 | `origin: PlaceDTO` | `origin: Place` | nested type, same shape |
 | `location: PlaceDTO` | `location: Place` | nested type, same shape |
-| `type`, `episode`, `url`, `created` | — | not modelled ([out of scope](01-Specification.md#6-out-of-scope-for-v1)) |
+| `type`, `episode`, `url`, `created` | — | not modelled ([out of scope](01-Specification.md#6-explicitly-out-of-scope-for-the-current-version)) |
 
 `Place` keeps `url` as a **`String`**, not a `URL`.
 The API returns `""` for the location of an unknown origin, and an empty string is not a URL.
@@ -114,7 +116,7 @@ EpisodePageDTO ──┐
 | `characters: [String]` | — | kept inside `Episodes/Service/`; the initial list neither shows nor fetches episode characters |
 | `url`, `created` | — | not needed by the initial episode list |
 
-Episode and Character pages use the same `info.next` mapping described in [section 3](#3-the-cursor-infonext-becomes-nextpage-int). A `404` stays an `APIError.unacceptableStatus` at the service boundary; unlike status-filtered characters, the initial Episodes endpoint has no presentation-layer no-results interpretation.
+Episode and Character pages use the same `info.next` mapping described in [section 3](#3-the-cursor-infonext-becomes-nextpage-int). A `404` stays an `APIError.unacceptableStatus` at the service boundary; unlike queried Characters, the current Episodes screen has no presentation-layer no-results interpretation.
 
 ## 5. `Status` decoding
 
@@ -141,7 +143,8 @@ struct Page<T: Sendable>: Sendable {
 ```
 
 `nextPage == nil` is the single, authoritative end-of-feed signal ([BR-4](01-Specification.md#4-behaviour-rules)).
-`totalPages` exists for display and for tests to assert against; **no logic branches on it**.
+`totalPages` preserves the remote envelope for diagnostics and tests; **no display or
+pagination logic branches on it**.
 Deriving "is there more" from `currentPage < totalPages` would be a second source of truth for the same fact, and two sources of truth disagree eventually.
 
 ## 7. The service protocols
@@ -175,7 +178,7 @@ protocol EpisodeService: Sendable {
 }
 ```
 
-The episode seam follows the same cancellation and `APIError` contract. It has no filter parameter because filtering is outside the initial Episodes scope.
+The episode seam follows the same cancellation and `APIError` contract. It has no filter parameter because Episode filtering is explicitly outside the current scope.
 
 ## 8. `APIError`
 
@@ -217,6 +220,12 @@ Folding cancellation into the error enum is the single most common way to end up
 
 Step 5 sits **between** the download and the decode on purpose.
 That is the only point in the pipeline where a meaningful amount of work is still ahead and the result may already be unwanted.
+
+The checkpoint is injected as a synchronous closure whose production default is
+`Task.checkCancellation()`. This is a coordination input, not a second transport seam:
+the deterministic test lets the real stubbed `URLSession` finish, makes the checkpoint
+throw `CancellationError`, and uses a response type that records a failure if decoding
+is entered. That proves the ordering without relying on scheduler timing.
 
 ## 10. What never crosses this boundary
 

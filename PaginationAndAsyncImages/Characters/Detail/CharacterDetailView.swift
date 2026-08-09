@@ -12,6 +12,7 @@ struct CharacterDetailView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 320)
                     .clipShape(.rect(cornerRadius: 16))
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 16) {
                     Text(character.name)

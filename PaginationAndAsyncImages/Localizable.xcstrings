@@ -45,17 +45,6 @@
         }
       }
     },
-    "app.display-name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pagination & Async Images"
-          }
-        }
-      }
-    },
     "character-detail.gender" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -283,17 +272,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown"
-          }
-        }
-      }
-    },
-    "character-row.accessibility-label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$@, %3$@"
           }
         }
       }

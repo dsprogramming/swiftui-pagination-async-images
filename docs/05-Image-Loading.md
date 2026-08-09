@@ -71,7 +71,7 @@ The JPEG on the wire is ~20 KB; the bitmap in memory is ~360 KB. Charging the ca
 **Memory pressure.** The cache subscribes to `UIApplication.didReceiveMemoryWarningNotification` and calls `removeAllObjects()` ([BR-12](01-Specification.md#4-behaviour-rules)).
 `NSCache` already evicts under pressure on its own, so this is partly belt-and-braces — but it is also the only version of the behaviour that can be *tested*, by posting the notification and asserting the cache is empty. See [ADR-09](03-Architecture.md#adr-09--memory-only-image-cache-with-explicit-bounds).
 
-**No disk layer.** [Out of scope for v1](01-Specification.md#6-out-of-scope-for-v1). The consequence is worth stating: nothing survives a cold launch, and after [ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation) nothing survives a fast scroll past a row either.
+**No disk layer.** [Out of scope for the current version](01-Specification.md#6-explicitly-out-of-scope-for-the-current-version). The consequence is worth stating: nothing survives a cold launch, and after [ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation) nothing survives a fast scroll past a row either.
 
 ## 4. Reference-counted cancellation
 
@@ -216,10 +216,17 @@ nonisolated private static func download(_ url: URL, session: URLSession) async 
     let (data, response) = try await session.data(from: url)
     try validate(response)
     try Task.checkCancellation()
-    guard let image = await UIImage(data: data)?.byPreparingForDisplay() else {
+    guard let decodedImage = UIImage(data: data) else {
         throw ImageLoadError.undecodable
     }
-    return image
+
+    if decodedImage.cgImage?.colorSpace?.model == .indexed {
+        return redrawnRGBImage(from: decodedImage) ?? decodedImage
+    }
+    if let preparedImage = await decodedImage.byPreparingForDisplay() {
+        return preparedImage
+    }
+    return redrawnRGBImage(from: decodedImage) ?? decodedImage
 }
 ```
 
@@ -230,6 +237,11 @@ spellings to `CancellationError` as described in [section 4](#the-public-call).
 
 `byPreparingForDisplay()` forces the decode **now**, off the main thread.
 Without it, `UIImage(data:)` keeps the compressed bytes and decodes lazily at draw time — on the main thread, during a scroll, for every row. That is the single most common cause of stutter in a list of remote images, and it looks like a rendering problem rather than a threading one.
+Some upstream avatars contain indexed PNG data despite a JPEG-looking URL. UIKit cannot
+prepare that color space, so the loader redraws it into a standard RGB bitmap first.
+For any other preparation failure, the same redraw is attempted and the already
+decodable image is the safe final fallback; only bytes that `UIImage` cannot decode are
+reported as `.undecodable`.
 
 The whole function is `nonisolated static`, so it does not run on the actor.
 Holding actor isolation across a multi-second download would serialise every other call into `ImageLoader` behind it, and the actor exists to protect a dictionary, not to be a queue.

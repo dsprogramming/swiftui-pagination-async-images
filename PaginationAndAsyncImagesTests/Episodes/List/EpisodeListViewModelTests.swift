@@ -5,8 +5,8 @@ import Testing
 @Suite("EpisodeListViewModel")
 @MainActor
 struct EpisodeListViewModelTests {
-    @Test("the first load requests page 1 only once")
-    func firstLoadRequestsPageOneOnlyOnce() async {
+    @Test("reappearing keeps the in-flight first page and requests it only once")
+    func repeatedFirstLoadKeepsOneRequest() async {
         let service = FakeEpisodeService()
         await service.stub(page: 1, with: .suspend)
         await service.stub(page: 1, with: .page(page(items: episodes(count: 2), nextPage: 2)))
@@ -17,7 +17,12 @@ struct EpisodeListViewModelTests {
         await service.waitForRequest(page: 1)
 
         #expect(await service.requestedPages == [1])
+
+        let stateChange = EpisodeListStateObserver(observing: viewModel)
         await service.release(page: 1)
+        await stateChange.wait()
+
+        #expect(isLoaded(viewModel.state))
     }
 
     @Test("a successful first page exposes display-ready items")

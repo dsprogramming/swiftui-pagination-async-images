@@ -1,8 +1,7 @@
-# Development plan
+# Development plan and completion record
 
-A working document.
-Steps run in order, each ending with a green build and green tests.
-Checkboxes are ticked as work proceeds — this file is the single source of truth about progress between sessions.
+Steps 0–23 are complete. This remains the single source of truth for how each step was
+implemented, the final verification evidence, and accepted technical debt.
 
 ---
 
@@ -30,22 +29,58 @@ Statement and consequences: [01-Specification, section 1.1](01-Specification.md#
 Concrete standards: [03-Architecture, section 8](03-Architecture.md#8-engineering-quality-standards).
 
 "It's only a learning project" is not grounds to simplify an implementation.
-It is grounds to cut feature scope — and then the cut is written into [section 6 of the specification](01-Specification.md#6-out-of-scope-for-v1).
+It is grounds to cut feature scope — and then the cut is written into [section 6 of the specification](01-Specification.md#6-explicitly-out-of-scope-for-the-current-version).
 
 ## Definition of Done
 
 A step is finished only when **every** item holds.
 This is not ceremony: each line corresponds to one class of problem that otherwise accumulates unnoticed.
 
-- [ ] The step's functionality is complete — no stubs, no commented-out code.
-- [ ] The step's tests are written and green, and each new rule has a test that fails when the rule is removed.
-- [ ] The build carries zero warnings under Swift 6 strict concurrency.
-- [ ] No `print`, `TODO`, `FIXME`, force unwrap, force try, force cast.
-- [ ] Every user-facing string is in the String Catalog, not in code.
-- [ ] Docstrings wherever the contract is not obvious from the signature — invariants, isolation, ordering that matters.
-- [ ] Any new architectural decision is recorded as an ADR **before** it is implemented.
-- [ ] Any deliberate simplification is entered in the [technical debt registry](#technical-debt-registry).
-- [ ] One commit prefixed `step-NN:`, whose message explains **why**, not what.
+- The step's functionality is complete — no stubs, no commented-out code.
+- The step's tests are written and green, and each new rule has a test that fails when the rule is removed.
+- The build carries zero warnings under Swift 6 strict concurrency.
+- No `print`, `TODO`, `FIXME`, force unwrap, force try, force cast.
+- Every user-facing string is in the String Catalog, not in code.
+- Docstrings wherever the contract is not obvious from the signature — invariants, isolation, ordering that matters.
+- Any new architectural decision is recorded as an ADR **before** it is implemented.
+- Any deliberate simplification is entered in the [technical debt registry](#technical-debt-registry).
+- One commit prefixed `step-NN:`, whose message explains **why**, not what.
+
+## Final completion audit — 2026-08-09
+
+**Status: genuinely complete within the maintained current-version scope.** Every
+maintained document and every production, unit-test, test-support, and UI-test source
+file was re-read. Steps 0–23 were checked against their implementations and tests rather
+than accepted from their checkboxes. No unchecked implementation item or unresolved
+temporary deferral remains.
+
+Verification started with a successful canonical clean, followed by the exact commands
+from `AGENTS.md`:
+
+- the canonical build succeeded with Swift and Clang warnings treated as errors;
+- Swift Testing passed **138 tests in 26 suites**;
+- XCTest passed all **12 offline UI tests**;
+- the combined result is **150 tests, zero failures**;
+- no app-source, compiler, or Swift concurrency warning was emitted.
+
+Three external Xcode 26.5/iOS 26.5 diagnostics remain and are not project defects:
+
+1. `appintentsmetadataprocessor` says metadata extraction was skipped because the app
+   does not depend on App Intents. The installed quiet-warning flag and the documented
+   metadata-generation setting do not suppress it; adding an unused framework would
+   violate the dependency and unused-code policies.
+2. UI launches say Xcode's debugger version store has no debugger version despite the
+   standard scheme selecting the installed LLDB 2100.0.17.108. Tests launch and pass;
+   weakening the scheme to hide an Xcode store diagnostic is not a safe project fix.
+3. The simulator reports the same accessibility loader class in its WebCore and WebKit
+   bundles. Both binaries belong to the installed iOS 26.5 runtime, outside the project;
+   modifying or deleting runtime files is not an acceptable remediation.
+
+`RepositoryPolicyTests` now guards localization-key use, static displayed/accessibility
+strings, banned constructs, dependency and DTO boundaries, logger categories,
+warnings-as-errors settings, and fixture-service selection for every test action. The
+technical-debt registry below is the authoritative list of deliberate limitations that
+remain; no out-of-scope feature was partially introduced.
 
 ## Global conventions
 
@@ -82,7 +117,9 @@ This is not ceremony: each line corresponds to one class of problem that otherwi
 If adopted: config at the repo root, a build phase, and `force_unwrapping` / `force_try` / `force_cast` / `todo` as **errors**.
 If not: those bans are enforced by review, and that goes in the debt registry.
 
-**Decided: not adopted.** Banned constructs are enforced by review only for now — see [row 7 of the technical debt registry](#technical-debt-registry).
+**Decided: not adopted.** The final audit added an executable source-policy test for
+the project-specific bans without adding a third-party build dependency — see [row 7
+of the technical debt registry](#technical-debt-registry).
 
 **Criterion:** the project builds and launches to an empty screen; zero warnings.
 
@@ -125,7 +162,9 @@ If not: those bans are enforced by review, and that goes in the debt registry.
 - [x] `nonisolated` and `Sendable`; decoding does not run on the main actor.
 - [x] `StubURLProtocol` with all three capabilities from [06-Testing, section 2](06-Testing.md#2-the-two-seams): per-URL request counting, gated responses, and recording that `stopLoading()` was called.
 
-**Criterion:** a `404` produces `.unacceptableStatus(404)`; a cancel before the decode produces `CancellationError`.
+**Criterion:** a `404` produces `.unacceptableStatus(404)`; the post-download,
+pre-decode cancellation checkpoint produces `CancellationError` without entering the
+decoder.
 
 **Common mistake:** adding `case cancelled` to `APIError` because it makes a `catch` tidier. It makes every pull-to-refresh flash an error row.
 
@@ -366,13 +405,13 @@ Debt that is not written down is debt that has been forgotten.
 
 | # | Simplified | What breaks | When it bites | How it is paid off | Status |
 |---|---|---|---|---|---|
-| 1 | One target instead of modules ([ADR-13](03-Architecture.md#adr-13--one-target-folders-as-layers)) | The compiler enforces none of the [dependency rules](03-Architecture.md#3-dependency-rules); a view could call a service and nothing would complain | A second feature folder, or a second engineer | Split into SPM targets along the existing folder boundaries | open, accepted for v1 |
-| 2 | No boundary-guard script | Rule 1's consequences are caught by review only, and review misses things consistently | The first time a DTO shows up in a view model | A build-phase script, or the module split in row 1 | open |
-| 3 | Memory-only image cache ([ADR-09](03-Architecture.md#adr-09--memory-only-image-cache-with-explicit-bounds)) | Nothing survives a cold launch; every relaunch re-downloads every avatar | Any real use on a metered connection | A disk layer behind the same `ImageMemoryCache` interface | open, out of scope for v1 |
+| 1 | One target instead of modules ([ADR-13](03-Architecture.md#adr-13--one-target-folders-as-layers), [ADR-32](03-Architecture.md#adr-32--one-target-is-retained-with-executable-boundary-guards)) | Target-wide `internal` visibility still cannot prevent every cross-folder dependency at compile time | A third feature, multi-team ownership, independent reuse, or a policy-test failure that access control should prevent | Split into SPM targets along the existing folder boundaries | open, accepted for the completed scope |
+| 2 | Folder boundaries originally had no executable guard | A DTO or service dependency could enter presentation without review noticing | The final completion audit | Added repository-policy tests for model imports, DTO confinement, shared-layer feature independence, and view/service boundaries | resolved in final audit |
+| 3 | Memory-only image cache ([ADR-09](03-Architecture.md#adr-09--memory-only-image-cache-with-explicit-bounds)) | Nothing survives a cold launch; every relaunch re-downloads every avatar | Any real use on a metered connection | A disk layer behind the same `ImageMemoryCache` interface | open, explicitly out of scope for the current version |
 | 4 | Reference-counted cancellation discards near-complete downloads ([ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation)) | Fast scrolling on a slow connection starts and abandons the same image repeatedly | Immediately, on a slow connection — this is a deliberate cost, not a latent one | Delete `entry.task.cancel()` in `release`; the rest of the design stays | accepted deliberately, for the exercise |
-| 5 | Trigger on the last row ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)) | The list visibly stalls at the bottom on a slow connection | Immediately, again by choice | Raise `prefetchDistance` from 0; tests are written against the constant | accepted deliberately, for the exercise |
-| 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open |
-| 7 | No SwiftLint — banned constructs (force unwrap/try/cast, TODO/FIXME) enforced by review only | A banned construct lands in a PR and nobody catches it in review | Any step where review is rushed or skipped | Add SwiftLint config + build phase with those rules as errors | open |
+| 5 | Trigger on the last row ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)) | The list visibly stalls at the bottom on a slow connection | Immediately, again by choice | Raise the view model's `prefetchDistance` default; an injected non-zero distance has a trigger-window test | accepted deliberately, for the exercise |
+| 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open, accepted repository-infrastructure debt |
+| 7 | No SwiftLint | General style is not linted beyond the compiler and tests | The project adopts organization-wide style rules beyond its documented standards | Add the team's chosen formatter/linter configuration | open, accepted; project-specific banned constructs are now enforced by `RepositoryPolicyTests` |
 | 8 | One blank page in the launch-argument character service before Step 14 | The UI smoke test could prove only an offline launch, not pagination or accessible row content | Step 14 | Replaced it with a deterministic two-page fixture and assertions | resolved in Step 14 |
 | 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | resolved in Step 16 |
 | 10 | Characters cannot be marked as favorites | Users cannot retain or revisit a chosen character, and the app has no state/action boundary for a favorite control | When a user-facing favorite action is added to the detail or list screen | Add a favorite store and presentation state containing `isFavorite`; expose toggle as an action outside the value-like view state | resolved in Step 23 |
@@ -402,7 +441,7 @@ Every step remains subject to the Definition of Done above.
 - Step 21 preserves the selected character layout across app launches. Only this
   presentation preference and Step 23's favorite identifiers persist; the loaded feed,
   selected status filter, name search text, and navigation path remain process-local.
-- Episodes come from `GET /episode`. The initial Episodes tab is a paginated list;
+- Episodes come from `GET /episode`. The current Episodes tab is a paginated list;
   episode filtering and an episode detail screen are out of scope.
 - The second paginated resource is the proof point for the existing pagination
   design. Do not introduce a generic paginator before the character and episode
@@ -614,7 +653,7 @@ UI coverage is green, and technical-debt row 12 is resolved in this step.
 
 ---
 
-## Deferred work
+## Explicitly out-of-scope follow-on directions
 
 ### Other optional directions
 

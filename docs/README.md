@@ -5,16 +5,17 @@ The point is technique, not a product: pagination, asynchronous image loading wi
 
 | Document | Contents |
 |---|---|
-| [01 — Specification](01-Specification.md) | goal, **quality bar**, terminology, screens, behaviour rules BR-1…BR-14, error presentation, scope boundaries, done criteria |
+| [01 — Specification](01-Specification.md) | goal, **quality bar**, terminology, screens, behaviour rules BR-1…BR-18, error presentation, scope boundaries, done criteria |
 | [02 — API contract](02-API-Contract.md) | endpoints, the response envelope, the cursor, DTO ↔ model mapping, `Status` decoding, `APIError`, the request pipeline |
-| [03 — Architecture](03-Architecture.md) | layers and folders, dependency rules, DI, the concurrency contract, engineering standards, 30 ADRs |
+| [03 — Architecture](03-Architecture.md) | layers and folders, dependency rules, DI, the concurrency contract, engineering standards, 32 ADRs |
 | [04 — Pagination](04-Pagination.md) | the state machine, the trigger and the guard, refresh and the generation counter, retry, a table of 12 race scenarios |
 | [05 — Image loading](05-Image-Loading.md) | `CacheKey`, the memory cache, reference-counted cancellation, download and decode, `RemoteImage` |
 | [06 — Testing](06-Testing.md) | the pyramid, the two seams, the network policy, test-case tables, behaviour-rule coverage map |
-| [07 — Development plan](07-Development-Plan.md) | **working document:** completed v1 steps plus the confirmed v2 extension plan, Definition of Done, technical debt registry |
+| [07 — Development plan](07-Development-Plan.md) | completed Steps 0–23, final audit evidence, Definition of Done, technical debt registry |
 | [spec.md](spec.md) | the original input the skeleton was generated from — historical, not maintained |
 
-Start from the [development plan](07-Development-Plan.md); it contains the prompt for opening a new session.
+Start from the [development plan](07-Development-Plan.md); it records the completed
+implementation and the accepted boundaries for any future maintenance or version.
 
 ## Working language
 
@@ -25,8 +26,9 @@ See [AGENTS.md](../AGENTS.md#working-language).
 
 **Code is written at the level of a Senior iOS Engineer in production on a large product with a large team.**
 
-The feature scope is deliberately tiny — two tabs, two list endpoints, no auth, and
-only local layout and favorite-ID preferences rather than persisted feed data.
+The feature scope is deliberately small — two tabs, two list endpoints, one Character
+detail screen, no auth, and only local layout and favorite-ID preferences rather than
+persisted feed data.
 The engineering quality is not.
 These are different axes, and cutting the first is never permission to cut the second.
 
@@ -38,7 +40,9 @@ Concrete standards: [Architecture, section 8](03-Architecture.md#8-engineering-q
 The reference project this borrows its shape from (`RestaurantReservation`) is a DDD exercise, and its second document is 460 lines of aggregates, value objects and invariants.
 
 That chapter has no counterpart here.
-The entire model is `Character`, `Place`, `Status`, `Episode`, and `Page<T>` — five types with no invariants, no consistency boundaries and no behaviour.
+The remote-facing model is `Character`, `Place`, `Status`, `CharacterStatusFilter`,
+`Episode`, and `Page<T>` — six value types with no invariants, consistency boundaries,
+or domain behaviour.
 A domain-model document would be padding.
 
 So the substance moved to where it actually lives.
@@ -52,8 +56,12 @@ What did carry over unchanged: the level of detail, the ADR format, the Definiti
 
 One target, folders as layers, no dependencies, no `AsyncImage`.
 The list view model is `@MainActor @Observable` with its state as a single enum rather than a handful of booleans, so impossible states cannot be spelled.
-`nextPage` advances only on success, which is what makes "retry re-requests the page that failed" require no extra state.
+`nextPage` advances only on success, which makes ordinary first/next-page Retry repeat
+the failed page without extra state; the two documented refresh-retry policies remain
+feature-specific.
 Refresh cancels, then increments a generation counter — because cancellation is cooperative and a cancelled request still delivers, which cancelling alone can never fix.
+Pagination tasks belong to the tab-retained view models, so tab switches do not cancel
+them and SwiftUI task reappearance cannot start page 1 twice.
 `ImageLoader` is an actor holding an in-flight table keyed by a normalised URL, so two rows showing the same avatar produce one download; it reference-counts observers and cancels the download when the last one leaves.
 Default actor isolation is `nonisolated` at project level, because the Xcode template's `MainActor` default would quietly pull JSON decoding and image decoding onto the main actor and silently defeat the whole exercise.
 Tests never touch the real network: a fake service above, a stubbed `URLProtocol` below.

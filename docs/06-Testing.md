@@ -21,7 +21,7 @@ Everything interesting here is a concurrency property, and concurrency propertie
 There are exactly two places where external data sources are replaced, and choosing them well is most of what makes these tests deterministic.
 
 **Above the network: a fake `CharacterService`.**
-Everything in `CharacterListViewModel` is tested against a fake conforming to [the one-method protocol](02-API-Contract.md#7-the-service-protocol).
+Everything in `CharacterListViewModel` is tested against a fake conforming to [the one-method protocol](02-API-Contract.md#7-the-service-protocols).
 The fake is programmable per page — a result, an error, or a suspension the test releases by hand — which is what makes the [race table](#4-pagination-test-cases) testable at all.
 
 ```swift
@@ -62,12 +62,20 @@ each suspension is registered, and release the chosen attempt explicitly. This p
 the exact duration and cancellation ordering without waiting on wall time or adding
 `Task.sleep` to a test.
 
+**For the API decode boundary: an injected cancellation checkpoint.** This is another
+coordination input, not a data-source seam. `APIClient` defaults it to
+`Task.checkCancellation()`. The focused test replaces it with a closure that throws
+`CancellationError` after the stub has returned bytes and before `JSONDecoder` runs;
+a payload whose decoder records a failure proves decoding was never entered.
+
 ## 3. The network policy
 
 **No test touches the real API.** This is a rule, not a preference.
 
 It applies to unit tests, to UI tests, and to anything run in CI.
 The UI test gets a fake service injected through a launch argument, so the app under test runs its real views and its real view model against canned data.
+The shared scheme also supplies that launch argument to the hosted unit-test action,
+so constructing the app during any test cannot silently select the live services.
 
 The reasons are ordinary and worth stating anyway: a test that needs the internet fails on a plane, fails when the API is down, and cannot exercise a single one of the interesting cases — a page that fails, a response that arrives after a refresh, a download cancelled mid-flight.
 The cases this project exists to test are precisely the ones the real network will not produce on demand.
@@ -88,8 +96,10 @@ Against `FakeCharacterService`. Each row of the [race table](04-Pagination.md#8-
 | Test | Expectation |
 |---|---|
 | First load requests page 1 | `requestedPages == [1]` |
+| SwiftUI start signal repeats while page 1 is suspended | still one page-1 request; retained tab work continues |
 | Successful page 1 with cursor 2 | `state == .loaded`, 20 items |
 | Trigger after page 1 | `requestedPages == [1, 2]`, items appended not replaced |
+| Non-zero prefetch distance | the row before the configured window does nothing; the first eligible row requests page 2 |
 | Trigger fires three times before the response | `requestedPages == [1, 2]` — **not** `[1, 2, 2, 2]` |
 | Page arrives with `nextPage == nil` | `state == .endOfFeed` |
 | Trigger while `.endOfFeed` | no new request |
@@ -199,7 +209,7 @@ The Episode list repeats the pagination tests through its independent `LoadKind`
 
 | Test | Expectation |
 |---|---|
-| First load called twice | only page 1 is requested once |
+| First load called twice while suspended | page 1 is requested once and its result still reaches `.loaded` |
 | Successful first page | display-ready episode states are exposed and state becomes `.loaded` |
 | Last item appears | the cursor page is requested and appended |
 | Last item appears repeatedly while loading | one next-page request |
@@ -225,7 +235,7 @@ Against the `URLProtocol` stub and the captured fixture.
 | Status | `500` | `.unacceptableStatus(500)` |
 | Transport | stub throws `URLError(.notConnectedToInternet)` | `.transport`, code preserved |
 | Decoding | truncated JSON | `.decoding` |
-| Cancellation | cancel before the decode | `CancellationError`, **not** an `APIError` case |
+| Cancellation | injected checkpoint throws after download and status validation | `CancellationError`, **not** an `APIError` case, and decoding is never entered |
 | Cursor | `info.next` is a page-2 URL | `nextPage == 2` |
 | Cursor | `info.next` is `null` | `nextPage == nil` |
 | Cursor | `info.next` has no `page` query item | `.decoding` — **not** `nil` ([02-API-Contract §3](02-API-Contract.md#3-the-cursor-infonext-becomes-nextpage-int)) |
@@ -354,7 +364,7 @@ Every rule in [01-Specification](01-Specification.md#4-behaviour-rules) maps to 
 |---|---|
 | BR-1 | "page size differs from 20" ([§4](#4-pagination-test-cases)) |
 | BR-2 | "trigger fires three times", "trigger while `.failedNext`" |
-| BR-3 | trigger fires on the last row's `onAppear` — view-level, covered by the UI smoke test plus the view model's request count |
+| BR-3 | default last-row trigger plus the injected non-zero prefetch-window boundary test |
 | BR-4 | "page arrives with `nextPage == nil`", "trigger while `.endOfFeed`" |
 | BR-5 | "page 4 fails: previous 60 items still present" |
 | BR-6 | "retry requests 4, not 5" |
@@ -366,6 +376,20 @@ Every rule in [01-Specification](01-Specification.md#4-behaviour-rules) maps to 
 | BR-12 | "limits are set", "memory-warning notification", "cost is the decoded size" |
 | BR-13 | source scan for `AsyncImage` ([ADR-03](03-Architecture.md#adr-03--no-asyncimage-no-third-party-libraries)) |
 | BR-14 | "the store persists only one sorted identifier array", "toggling identifiers adds and removes them and persists every result", "favorite toggles preserve paging layout query failure and retry state", and the two offline favorite UI scenarios ([§4](#character-favorites)) |
+| BR-15 | duplicate first-load guards plus the offline two-tab retention scenario |
+| BR-16 | isolated layout-store restoration/replacement tests and the relaunch UI scenario |
+| BR-17 | debounce, query composition, reset, stale-response, retry, no-results, and offline UI search tests ([§4](#character-name-search)) |
+| BR-18 | independent Episode state-machine/service tests and Episode offline UI scenarios |
 
 If a rule is added to the specification, a row is added here in the same commit.
 A rule with no row is a rule that will be broken without anyone noticing.
+
+## 10. Repository policy tests
+
+`RepositoryPolicyTests` makes the project-wide Definition of Done executable where the
+compiler cannot express it. It proves that every String Catalog key is used, direct
+static SwiftUI text values are catalog keys, banned source constructs are absent,
+folder dependency and DTO boundaries hold, logger categories are exact, compiler
+warnings are errors in both configurations, and the shared test action always selects
+fixture services. These checks complement type-level and behaviour tests; they do not
+pretend that folders provide compiler module isolation ([ADR-32](03-Architecture.md#adr-32--one-target-is-retained-with-executable-boundary-guards)).

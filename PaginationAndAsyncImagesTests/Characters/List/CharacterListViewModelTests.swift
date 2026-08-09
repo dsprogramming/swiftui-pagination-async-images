@@ -20,6 +20,26 @@ struct CharacterListViewModelTests {
         await service.release(page: 1)
     }
 
+    @Test("reappearing keeps the in-flight first page and does not start it twice")
+    func repeatedFirstLoadKeepsOneRequest() async {
+        let service = FakeCharacterService()
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: [], nextPage: 2)))
+        let viewModel = makeViewModel(service: service)
+
+        viewModel.loadFirstPage()
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+
+        #expect(await service.requestedPages == [1])
+
+        let stateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await stateChange.wait()
+
+        #expect(isLoaded(viewModel.state))
+    }
+
     @Test("a successful first page with a cursor enters the loaded state")
     func successfulFirstPageEntersLoadedState() async {
         let service = FakeCharacterService()
@@ -85,6 +105,33 @@ struct CharacterListViewModelTests {
         viewModel.itemDidAppear(firstItem)
 
         #expect(await service.requestedPages == [1])
+    }
+
+    @Test("the configured prefetch distance defines the trigger window")
+    func configuredPrefetchDistanceDefinesTriggerWindow() async throws {
+        let service = FakeCharacterService()
+        let firstPageItems = characters(count: 6)
+        await service.stub(page: 1, with: .suspend)
+        await service.stub(page: 1, with: .page(page(items: firstPageItems, nextPage: 2)))
+        await service.stub(page: 2, with: .suspend)
+        await service.stub(page: 2, with: .page(page(items: [], nextPage: 3)))
+        let viewModel = makeViewModel(service: service, prefetchDistance: 2)
+
+        viewModel.loadFirstPage()
+        await service.waitForRequest(page: 1)
+        let stateChange = CharacterListStateObserver(observing: viewModel)
+        await service.release(page: 1)
+        await stateChange.wait()
+
+        viewModel.itemDidAppear(viewModel.itemViewStates[2])
+        #expect(await service.requestedPages == [1])
+
+        viewModel.itemDidAppear(viewModel.itemViewStates[3])
+        await service.waitForRequest(page: 2)
+
+        #expect(await service.requestedPages == [1, 2])
+
+        await service.release(page: 2)
     }
 
     @Test("repeated triggers while a page is loading make one request")
@@ -758,11 +805,15 @@ struct CharacterListViewModelTests {
         Page(items: items, nextPage: nextPage, totalPages: nextPage == nil ? 1 : nextPage ?? 1)
     }
 
-    private func makeViewModel(service: any CharacterService) -> CharacterListViewModel {
+    private func makeViewModel(
+        service: any CharacterService,
+        prefetchDistance: Int = CharacterListViewModel.prefetchDistance
+    ) -> CharacterListViewModel {
         CharacterListViewModel(
             service: service,
             layoutPreferenceStore: InMemoryLayoutPreferenceStore(),
-            favoriteStore: InMemoryFavoriteStore()
+            favoriteStore: InMemoryFavoriteStore(),
+            prefetchDistance: prefetchDistance
         )
     }
 

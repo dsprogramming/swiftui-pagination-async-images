@@ -1,6 +1,10 @@
 # Pagination & Async Images
 
-The project was generated from the historical specification [`docs/spec.md`](docs/spec.md).
+The completed project was generated from the historical specification
+[`docs/spec.md`](docs/spec.md), then extended through the maintained 24-step plan. It
+contains independent paginated Character and Episode tabs, Character list/grid
+presentation, server-side Character filtering and search, layout persistence, local
+favorite identifiers, and a custom deduplicating image pipeline.
 
 | Setting | Value |
 | --- | --- |
@@ -13,7 +17,9 @@ The project was generated from the historical specification [`docs/spec.md`](doc
 
 Repository instructions live in [`AGENTS.md`](AGENTS.md).
 The implementation sequence and persistent progress live in [`docs/07-Development-Plan.md`](docs/07-Development-Plan.md).
-To continue the project in a new Codex session, use the command **“Implement the next development-plan step.”**
+Steps 0–23 are complete. The command **“Implement the next development-plan step.”**
+therefore reports that no implementation step remains; follow-on work must be scoped as
+maintenance or as a documented new version.
 
 ## How to run
 

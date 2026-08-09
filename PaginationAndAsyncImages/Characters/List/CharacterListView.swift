@@ -2,8 +2,6 @@ import SwiftUI
 
 @MainActor
 struct CharacterListView: View {
-    private static let prefetchDistance = 0
-
     @State private var path: [Character] = []
 
     let viewModel: CharacterListViewModel

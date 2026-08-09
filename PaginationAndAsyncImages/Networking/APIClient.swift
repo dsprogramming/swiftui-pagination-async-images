@@ -9,10 +9,18 @@ nonisolated struct APIClient: Sendable {
 
     private let baseURL: URL
     private let session: URLSession
+    private let cancellationCheckpoint: @Sendable () throws -> Void
 
-    init(baseURL: URL, session: URLSession = .shared) {
+    init(
+        baseURL: URL,
+        session: URLSession = .shared,
+        cancellationCheckpoint: @escaping @Sendable () throws -> Void = {
+            try Task.checkCancellation()
+        }
+    ) {
         self.baseURL = baseURL
         self.session = session
+        self.cancellationCheckpoint = cancellationCheckpoint
     }
 
     /// Sends a request through the HTTP pipeline. The cancellation checkpoint is after the
@@ -54,7 +62,7 @@ nonisolated struct APIClient: Sendable {
             throw APIError.unacceptableStatus(httpResponse.statusCode)
         }
 
-        try Task.checkCancellation()
+        try cancellationCheckpoint()
 
         do {
             return try JSONDecoder().decode(responseType, from: data)

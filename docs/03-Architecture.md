@@ -8,6 +8,7 @@
 | Swift version | 6.0 | project-level `SWIFT_VERSION` |
 | Strict concurrency | `complete` | project-level `SWIFT_STRICT_CONCURRENCY` |
 | Default actor isolation | `nonisolated` | project-level `SWIFT_DEFAULT_ACTOR_ISOLATION` ([ADR-10](#adr-10--default-actor-isolation-is-nonisolated)) |
+| Compiler warnings | errors | project-level Swift and GCC warning-as-error settings |
 | Dependencies | none | [ADR-03](#adr-03--no-asyncimage-no-third-party-libraries) |
 
 Language settings live at the **project** level, and target-level overrides are deleted.
@@ -23,6 +24,9 @@ PaginationAndAsyncImages/
   App/
     PaginationAndAsyncImagesApp.swift
     CompositionRoot.swift
+    LaunchArgumentCharacterService.swift
+    LaunchArgumentEpisodeService.swift
+    TabBarAccessibilityIdentifierInstaller.swift
   Networking/
     Endpoint.swift
     APIClient.swift
@@ -61,6 +65,7 @@ PaginationAndAsyncImages/
     ErrorMessageFactory.swift
     FavoriteButton.swift
     LoadingFooter.swift
+    NoResultsView.swift
 ```
 
 `Images/` sits at the top level rather than inside `Characters/` on purpose.
@@ -72,12 +77,11 @@ That is not hypothetical scaling talk — it is the test of whether the loader w
 ```
 App ──▶ everything (it is the composition root, and only it may know everything)
 Characters/List, Characters/Detail ──▶ Characters/Model, Images, DesignSystem, Networking
-Episodes/List ──▶ Episodes/Model, DesignSystem
+Episodes/List ──▶ Episodes/Model, DesignSystem, Networking
 Characters/Service ──▶ Characters/Model, Model, Networking
 Episodes/Service ──▶ Episodes/Model, Model, Networking
-Episodes ──▶ SwiftUI
-Networking ──▶ Foundation only
-Images ──▶ Foundation, UIKit (for UIImage), SwiftUI (RemoteImage only)
+Networking ──▶ Foundation, OSLog
+Images ──▶ Foundation, UIKit (for UIImage), SwiftUI (RemoteImage only), OSLog
 Characters/Model ──▶ Foundation only
 Episodes/Model, Model ──▶ Foundation only
 ```
@@ -90,8 +94,11 @@ Rules that hold without exception:
 - **A DTO never leaves its feature's `Service/` folder.** See [02-API-Contract, section 10](02-API-Contract.md#10-what-never-crosses-this-boundary).
 - **A view never talks to a service.** Views talk to a view model; the view model talks to the service.
 
-With one target the compiler enforces none of this, which is a real cost and is recorded as [technical debt](07-Development-Plan.md#technical-debt-registry).
-Until it is paid, the rules above are enforced by review, and each one is stated here in a form specific enough to be checked mechanically if it ever becomes worth automating.
+With one target the compiler enforces none of this, which remains a real cost and is
+recorded as [technical debt](07-Development-Plan.md#technical-debt-registry). The
+canonical unit suite now mechanically checks the most important folder rules: model
+imports, feature-free Networking and Images layers, DTO confinement, and the
+view/service boundary. See [ADR-32](#adr-32--one-target-is-retained-with-executable-boundary-guards).
 
 ## 4. Dependency injection
 
@@ -136,6 +143,9 @@ Rules:
 - **Image decoding never runs on the main actor.** `byPreparingForDisplay()` is the expensive part, and doing it lazily at draw time on the main thread is the classic cause of scroll stutter.
 - **Task priorities are chosen, not defaulted.** `.utility` for the next page; `.userInitiated` for pull-to-refresh and for the first page. A user waiting on a pull gesture is not the same as a prefetch happening below the fold.
 - **Cancellation is cooperative and therefore not sufficient on its own.** Every place that relies on a request stopping also has a way to recognise and discard a result that arrives anyway — see [ADR-08](#adr-08--generation-counter-not-cancellation-alone).
+- **Pagination task lifetime follows the retained view model, not temporary SwiftUI
+  visibility.** Tab switches and Character detail pushes keep page work alive; only a
+  superseding feature operation cancels it — see [ADR-31](#adr-31--retained-tab-view-models-own-pagination-task-lifetime).
 
 ## 6. Presentation
 
@@ -188,13 +198,34 @@ Stated explicitly, because this is the point of the project and it is worth bein
 
 Follows from [the quality bar](01-Specification.md#11-code-quality-bar--the-base-requirement).
 
-**Warnings.** Zero, under Swift 6 strict concurrency. A warning that is tolerated once is a warning that is invisible forever.
+**Warnings.** Swift and Clang/GCC warnings are errors in both configurations, and the
+source builds with zero app or concurrency diagnostics. Xcode 26.5's
+`appintentsmetadataprocessor` still emits “Metadata extraction skipped” for an app that
+does not link App Intents. Its installed `--quiet-warnings` option does not suppress
+that message. Adding an unused framework dependency merely to silence the tool was
+rejected.
 
-**Banned constructs.** `print`, `TODO`, `FIXME`, force unwrap, force try, force cast, commented-out code. `try?` is allowed only where discarding the error is the documented behaviour, and then the reason is in a comment.
+The iOS 26.5 simulator UI-test run also reports that Xcode's debugger version store has
+no debugger version even though the standard shared scheme selects the installed LLDB,
+and the runtime reports `UIAccessibilityLoaderWebShared` in both its WebCore and WebKit
+accessibility bundles. Both bundle binaries are inside the installed simulator runtime;
+neither is linked or copied by this project. Editing the system runtime or weakening the
+standard debugger configuration would be an unsafe attempt to hide external diagnostics.
+All three messages are recorded in the completion audit until their Xcode/runtime owners
+fix them.
+
+**Banned constructs.** `print`, `TODO`, `FIXME`, force unwrap, force try, force cast,
+commented-out code, and `AsyncImage`. A repository-policy test scans all Swift source
+for these constructs. `try?` is allowed only where discarding the error is documented
+in a comment.
 
 **Strings.** Every user-facing string lives in `Localizable.xcstrings`. No displayed literal in code, including error copy and accessibility labels. Created at step 0, even while empty.
 
-**Logging.** `os.Logger` with one subsystem and a category per area (`networking`, `images`, `pagination`). Two things are always logged: a `.decoding` error (the contract broke) and an image download that finished after its last observer left (proof the reference counting is behaving). Nothing that identifies a user, because there is no reason to start that habit on a project where it is harmless.
+**Logging.** `os.Logger` with one subsystem and exactly the categories `networking`,
+`images`, and `pagination`; the repository-policy test pins that set. Two things are
+always logged: a `.decoding` error (the contract broke) and an image download that
+finished after its last observer left (proof the reference counting is behaving).
+Nothing that identifies a user is logged.
 
 **Accessibility.** Every Character row or grid card combines name, species, and status
 into one accessibility label; every Episode row combines episode code, title, and air
@@ -262,13 +293,17 @@ With a five-row lead the feed looks seamless, which is better product behaviour 
 **Cost, stated plainly.** The loading footer is visible at every page boundary, and on a slow connection the list will stall at the bottom where a prefetching implementation would not.
 This is a real regression in feel, accepted deliberately.
 
-**How it is bounded.** The distance is a named constant, not a literal buried in the view:
+**How it is bounded.** The distance is a named view-model policy, not a literal buried
+in either layout:
 
 ```swift
-private static let prefetchDistance = 0   // rows from the end; 0 == the last row
+static let prefetchDistance = 0   // rows from the end; 0 == the last row
 ```
 
-Changing the feel is a one-line change, and the trigger's tests are written against the constant rather than against the number, so raising it does not invalidate them.
+The view model accepts the distance as an initializer input whose production default is
+that constant. Tests inject a non-zero distance to prove that items inside the window
+trigger and items outside it do not. Changing production feel is therefore one constant
+edit without changing SwiftUI or invalidating the mechanism test.
 
 ### ADR-07 — Reference-counted image cancellation
 
@@ -302,7 +337,7 @@ This is [BR-8](01-Specification.md#4-behaviour-rules), and it has a test that fa
 
 ### ADR-09 — Memory-only image cache, with explicit bounds
 
-Disk caching is [out of scope for v1](01-Specification.md#6-out-of-scope-for-v1).
+Disk caching is [out of scope for the current version](01-Specification.md#6-explicitly-out-of-scope-for-the-current-version).
 
 But memory-only is not the same as unbounded, and this is where the [quality bar](01-Specification.md#11-code-quality-bar--the-base-requirement) bites: "it's only a demo" justifies dropping the disk layer, and does not justify an `NSCache` with default limits.
 
@@ -342,11 +377,15 @@ No SPM modules, no second target beyond the two test targets.
 
 Honest accounting: this contradicts the [quality bar](01-Specification.md#11-code-quality-bar--the-base-requirement), because the compiler enforces none of the [dependency rules](#3-dependency-rules).
 
-It is accepted here on grounds that do not apply to a larger project.
-The whole app is roughly fifteen types across four folders; the module boundaries would each contain two or three files, and the `public` annotations required to make them talk would add more noise than the boundaries remove.
+It was accepted for v1 on grounds that do not apply to a larger project.
+At that decision point the app was roughly fifteen types across four folders; the module
+boundaries would each have contained two or three files, and the `public` annotations
+required to make them talk would have added more noise than the boundaries removed.
 The reference project (`RestaurantReservation`) reaches a scale where this trade flips, and migrates to SPM as a mandatory step; this one does not reach it.
 
-Recorded as row 1 of the [technical debt registry](07-Development-Plan.md#technical-debt-registry), with the trigger stated: a second feature folder, or a second engineer.
+Recorded as row 1 of the [technical debt registry](07-Development-Plan.md#technical-debt-registry).
+The original second-feature trigger was reached by Episodes; the resulting re-evaluation
+and current, narrower extraction triggers are recorded in [ADR-32](#adr-32--one-target-is-retained-with-executable-boundary-guards).
 
 ### ADR-14 — Constructor injection, one composition root, no framework
 
@@ -386,6 +425,9 @@ network request, or pagination state.
 
 This keeps incomplete Episodes concerns separate from the Characters feature while
 making the future composition boundary explicit.
+
+Status: historical transition completed by Steps 18–19. The placeholder no longer
+exists; the dedicated boundary now hosts the Episode service, view model, and list.
 
 ### ADR-18 — Character list presentation state lives in the view model
 
@@ -625,3 +667,50 @@ machines harder to read and test.
 Keep sharing only the proven primitives and service seams. Reassess extraction when a
 third paginated feature establishes repeated operation semantics, or when Characters
 and Episodes converge on the same retry, refresh, storage, and query-reset policies.
+
+### ADR-31 — Retained tab view models own pagination task lifetime
+
+The v1 pagination race table said that a page request was cancelled when its list view
+disappeared. That is incompatible with the v2 root, where `CompositionRoot` retains one
+view model per tab so loaded and in-flight state survives tab switches. SwiftUI's
+`.task` on each list is therefore an idempotent start signal only; it does not await or
+own the view model's unstructured page task, and its cancellation does not cancel that
+page task.
+
+Decision: Character and Episode page requests continue while their tab is inactive or
+while Character detail is pushed. Returning to a tab may run the SwiftUI start task
+again, but the view model must reject a duplicate first-page start. A request is
+cancelled only when a newer operation supersedes it: refresh, Character filter/search
+replacement, or another explicitly started load in the same feature. Generation checks
+remain the authority that prevents a cancelled request from mutating newer state.
+
+This lifetime is deliberately different from `RemoteImage`. An image request represents
+one visible image observer, so `.task(id:)` cancellation releases that observer and may
+cancel the shared download under ADR-07. A paginated feed request represents retained
+tab state, not one rendered view instance.
+
+Rejected: forwarding list-view disappearance into `loadTask.cancel()`. SwiftUI does not
+distinguish a temporary tab switch from permanent removal at that boundary; cancelling
+there would either discard useful work or require view-specific restart state and could
+leave a retained feed stuck in a loading state.
+
+### ADR-32 — One target is retained with executable boundary guards
+
+ADR-13 originally named a second feature as the point to reconsider module extraction.
+Episodes has now supplied that evidence. The app has two small features with one shared
+network boundary, one shared pagination value, and one shared image capability, but no
+independent library product, deployment unit, or separate ownership team. Splitting it
+today would require making most cross-folder types `public` and maintaining package
+manifests without yet reducing feature orchestration complexity.
+
+Decision: retain the single app target for the completed two-feature learning project,
+and pay off the review-only boundary gap with executable repository-policy tests. The
+tests enforce Foundation-only model imports, prevent feature types from entering
+Networking or Images, keep DTO names inside service folders, and prevent feature views
+from referring to services or `APIClient`.
+
+This does not make a folder equal to a compiler module: internal declarations remain
+visible target-wide. The remaining limitation stays accepted in the technical-debt
+registry. Reassess an SPM split when a third feature arrives, ownership becomes
+multi-team, a component needs independent reuse, or the policy test catches a design
+that access control should have made impossible.

@@ -2,164 +2,218 @@
 
 ## 1. Goal
 
-A learning iOS app that shows an endless list of characters from a public API.
+A learning iOS app with two independent tabs: an endless Character feed and an endless
+Episode feed from a public API. Characters additionally support two layouts, status and
+name queries, local favorites, and a detail screen.
 
-The learning goals take priority over the product goals.
-There are three of them, and everything in this document exists to serve one of them:
+The learning goals take priority over the product goals. There are three of them, and
+everything in this document exists to serve one of them:
 
-1. **Pagination** — an endless feed with a single source of truth, correct guards against duplicate requests, and correct behaviour when a refresh races an in-flight page.
-2. **Asynchronous images without `AsyncImage`** — a shared loader with a memory cache, request deduplication, and reference-counted cancellation.
-3. **An API layer over `URLSession`** — `async/await`, `URLComponents`, typed errors, decoding off the main actor, cooperative cancellation.
+1. **Pagination** — two endless feeds with explicit state, correct duplicate-request
+   guards, and correct behaviour when replacement requests race in-flight pages.
+2. **Asynchronous images without `AsyncImage`** — a shared loader with a bounded memory
+   cache, request deduplication, and reference-counted cancellation.
+3. **An API layer over `URLSession`** — `async/await`, `URLComponents`, typed errors,
+   decoding off the main actor, and cooperative cancellation.
 
-The explicit anti-pattern for this project: reaching for a framework or a system component that hides the mechanism being practised.
-`AsyncImage` is banned for exactly this reason ([BR-13](#4-behaviour-rules)), and so is any third-party networking or image library.
+The explicit anti-pattern for this project is reaching for a framework or system
+component that hides the mechanism being practised. `AsyncImage` is banned for exactly
+this reason ([BR-13](#4-behaviour-rules)), as is any third-party networking or image
+library.
 
 ## 1.1 Code quality bar — the base requirement
 
-This is the most important requirement in the document, and it is not open to compromise.
+This is the most important requirement in the document, and it is not open to
+compromise.
 
-**Code is written at the level of a Senior iOS Engineer working in production on a large product with a large team.**
+**Code is written at the level of a Senior iOS Engineer working in production on a
+large product with a large team.**
 
-Concretely, every decision is judged not by "does it work" but by three other questions:
+Concretely, every decision is judged by three questions:
 
-1. **Will it hold at scale?** Not "is it enough for two screens", but "is it enough for sixty screens, eight features and fifteen engineers working in parallel".
-2. **Will another engineer understand it without me?** The code and the documentation are written for a colleague joining a year from now, with no access to the author.
-3. **Can it be changed safely?** A changed requirement must not force edits in three layers, and must not break something no test covers.
+1. **Will it hold at scale?** Not merely “is it enough for two tabs”, but “is it enough
+   for sixty screens, eight features, and fifteen engineers working in parallel”.
+2. **Will another engineer understand it without me?** The code and documentation are
+   written for a colleague joining a year from now, with no access to the author.
+3. **Can it be changed safely?** A changed requirement must not force edits in three
+   layers or break behaviour that no test covers.
 
-Practical consequences that apply at every step:
+Practical consequences that apply throughout:
 
-- layers and boundaries are respected literally, even where it looks redundant in that one spot;
-- every architectural fork is decided explicitly and recorded as an ADR, rather than left as an implicit choice in the code;
-- the public behaviour of a type is pinned by a test before other code starts relying on it;
-- the code contains no `TODO`, no commented-out blocks, no `print`, no force unwrap and no force try;
-- the name of a type or a method is part of the documentation: if a comment is needed to explain the name, the name is wrong;
-- any simplification made for speed counts as technical debt and is written down, not "remembered".
+- layers and boundaries are respected literally, even where one use site makes them
+  look redundant;
+- every architectural fork is decided explicitly and recorded as an ADR;
+- public behaviour is pinned by tests before other code relies on it;
+- the code contains no `TODO`, `FIXME`, `print`, force unwrap, force try, force cast, or
+  commented-out blocks;
+- names are part of the documentation;
+- any simplification made for speed is recorded as technical debt.
 
 ### Scope size ≠ quality level
 
-These are different axes and they are easy to confuse.
+These axes remain separate:
 
 | Axis | Value in this project |
 |---|---|
-| **Feature scope** | deliberately small: two screens, one endpoint, no auth, no persistence |
-| **Engineering quality** | maximal: as in production of a large product |
+| **Feature scope** | two tabs, two list endpoints, one Character detail screen, and local layout/favorite preferences; no auth or feed persistence |
+| **Engineering quality** | production-grade boundaries, concurrency, accessibility, localisation, tests, and warning policy |
 
-Everything listed in [section 6](#6-out-of-scope-for-v1) as out of scope is a decision about **feature scope**.
-None of it is licence to lower the quality of what is inside the scope.
-
-The difference, in this project's own terms: a memory-only image cache instead of a disk cache is a scope decision, and it is acceptable.
-A memory cache with no explicit bound, "because it's only a demo", is a quality reduction, and it is not — see [BR-12](#4-behaviour-rules).
-
-Engineering standards that follow from this requirement — style, warnings, logging, localisation, accessibility — are in [Architecture, section 8](03-Architecture.md#8-engineering-quality-standards).
+A memory-only image cache instead of a disk cache is a scope decision. An unbounded
+memory cache would be a quality reduction and is forbidden by [BR-12](#4-behaviour-rules).
+Engineering standards are detailed in
+[Architecture, section 8](03-Architecture.md#8-engineering-quality-standards).
 
 ## 2. Terminology
 
-One concept, one word, in type names, folders, files, tests and UI copy.
+One concept has one name in types, folders, files, tests, and UI copy.
 
 | Term | Meaning |
 |---|---|
-| **Character** | One entry in the feed. The app's only model entity. |
-| **Feed** | The full sequence of characters, delivered page by page. |
-| **Page** | One API response worth of characters, plus the cursor to the next one. |
-| **Cursor** | `nextPage: Int?`. `nil` means the feed has ended. |
-| **Trigger** | The event that asks for the next page: the last row appearing. |
-| **Generation** | A counter incremented by refresh, used to discard responses belonging to a superseded load. |
-| **CacheKey** | The normalised form of an image URL, used for both the cache and the in-flight table. |
-| **In-flight** | An image download that has started and not yet finished. |
-| **Observer** | A view currently awaiting a given in-flight download. The count of these drives cancellation. |
+| **Character** | A person-like API resource shown in the Character feed and detail screen. |
+| **Episode** | An episode resource shown in the Episode feed. |
+| **Character query** | The selected status filter plus the trimmed optional name. Each combination owns its own server-paginated feed. |
+| **Feed** | The ordered sequence for one resource and query, delivered page by page. Each tab owns its feed independently. |
+| **Page** | One API response of items plus the cursor to the next page. |
+| **Cursor** | `nextPage: Int?`; `nil` means that feed has ended. |
+| **Trigger** | An eligible row or card appearing near the end of a feed. The configured distance is currently zero, so this means the final item. |
+| **Generation** | A counter advanced when an operation supersedes a prior request; stale completions are discarded. |
+| **CacheKey** | The normalized form of an image URL, used by both the cache and in-flight table. |
+| **In-flight** | Work that started and has not finished. |
+| **Observer** | A view currently awaiting one shared image download. The count drives image cancellation. |
 
-Words that must **not** appear in the code: `Manager`, `Helper`, `Util`, `Mock`, `AsyncImage`, and `load`/`fetch` used interchangeably for the same operation.
+Project-owned names do not use `Manager`, `Helper`, `Util`, `Mock`, or `AsyncImage`.
+`load` and `fetch` are not used interchangeably for the same operation.
 
 ## 3. Screens
 
-### 3.1 Character list
+### 3.1 Tab root
 
-- A `List` of rows: avatar, name, species, status.
-- Endless scrolling: the next page is requested when the last row appears ([BR-3](#4-behaviour-rules)).
-- A loading indicator at the bottom while the next page is in flight.
-- An inline error row with a Retry button when a page beyond the first fails.
-- A full-screen error state with Retry when the *first* page fails.
-- Pull-to-refresh.
-- Tapping a row opens the detail screen.
-- An accessible favorite button is available in both list layouts. It switches between
-  `star` and `star.fill` without navigating to the detail screen.
+- Two accessible tabs: Characters and Episodes.
+- Each tab has its own retained view model and navigation container.
+- Switching tabs preserves loaded pages and in-flight pagination work and never starts a
+  duplicate first-page request ([BR-15](#4-behaviour-rules),
+  [ADR-31](03-Architecture.md#adr-31--retained-tab-view-models-own-pagination-task-lifetime)).
 
-Screen states: `loadingFirst`, `loaded`, `loadingNext`, `refreshing`, `failedFirst`,
-`failedNext`, `noResults`, `endOfFeed`.
-The full state table and the legal transitions are in [04-Pagination, section 2](04-Pagination.md#2-state-and-transitions).
+### 3.2 Character list
 
-### 3.2 Character detail
+- List and two-column grid layouts selectable from a localized toolbar menu.
+- The selected layout is restored across app launches; switching layouts is
+  presentation-only.
+- Server-side status filtering: All, Alive, Dead, and Unknown.
+- Server-side name search with a two-second debounce. Name and status compose.
+- Endless pagination, a next-page loading footer, pull-to-refresh, and manual Retry.
+- A filtered first-page `404` is a localized no-results state; other failures use the
+  two error slots from [section 5](#5-error-presentation).
+- Every item has an accessible local favorite control. Toggling the star never selects
+  the item or performs a remote request.
+- Selecting the item opens Character detail.
 
-- A large image, name, species, gender, status, origin and current location.
-- No network request of its own: the character is already in hand from the list.
-  The image comes from the shared loader, so it is normally a cache hit and appears instantly.
-- An accessible favorite button toggles the same local favorite state as the list.
+Presentation states are `loadingFirst`, `loaded`, `loadingNext`, `refreshing`,
+`failedFirst`, `failedNext`, `noResults`, and `endOfFeed`. Legal transitions are in
+[04-Pagination](04-Pagination.md).
+
+### 3.3 Character detail
+
+- Large decorative image, name, species, gender, status, origin, and current location.
+- No Character request of its own; the selected `Character` is already available.
+- Uses the shared image loader, so the image is normally a memory-cache hit.
+- Uses the same local favorite identifiers and toggle action as list and grid.
+- Hides the tab bar while pushed and restores it when popped.
+
+### 3.4 Episode list
+
+- A list of episode code, title, and air date.
+- Independent endless pagination, pull-to-refresh, loading footer, full-screen first-page
+  failure, inline later-page failure, and manual Retry.
+- No image, filtering, search, favorite control, or detail navigation in the current
+  scope ([BR-18](#4-behaviour-rules)).
 
 ## 4. Behaviour rules
 
-Every rule has an identifier that the code and the tests cite by number.
-A rule with no test that fails when the rule is removed does not exist.
+Every rule has an identifier cited by code, documentation, and tests. A rule without a
+test that fails when the rule is removed does not exist.
 
 | ID | Rule | Where it lives |
 |---|---|---|
-| **BR-1** | Page size is the API's, not the app's. Nothing in the app computes a page number, an offset, or "is there more" from `items.count`. | `CharacterListViewModel` |
-| **BR-2** | The trigger requests a page only from the `loaded` state and only with a non-nil cursor. No timer, no debounce. In particular a failed state does **not** auto-retry when the trigger fires again — retry is a tap, not a scroll. | `CharacterListViewModel.loadNextPageIfNeeded()` |
-| **BR-3** | The trigger is the **last** row appearing. | `CharacterListView` |
-| **BR-4** | `hasMore` is derived from the cursor: `nextPage != nil`. | `Page<T>` → view model |
-| **BR-5** | A first-page failure shows a full-screen error state. A failure on any later page shows an inline error row and **keeps every page already loaded** on screen. | `CharacterListViewModel` |
-| **BR-6** | Retry is manual only, and re-requests the **same** page number that failed. There is no automatic retry and no backoff. | `CharacterListViewModel.retry()` |
-| **BR-7** | Pull-to-refresh cancels the in-flight request, increments the generation, and re-requests page 1. Existing rows stay on screen until the new page 1 arrives, then the whole list is replaced. | `CharacterListViewModel.refresh()` |
-| **BR-8** | A response carrying a stale generation is discarded without touching any state. Cancellation is cooperative, so a cancelled request can still return data. | `CharacterListViewModel` |
-| **BR-9** | Being offline is a transport error, not a separate mode. `URLError.notConnectedToInternet` produces its own user-facing message, rendered in the same error slots as any other failure. | `APIError` → error copy |
-| **BR-10** | Two rows showing the same image URL produce exactly **one** network request. | `ImageLoader` in-flight table |
-| **BR-11** | A shared download is cancelled only when its **last** observer goes away. One of two observers disappearing does not stop the download. | `ImageLoader` reference counting |
-| **BR-12** | The image cache is memory-only and bounded by **both** a count limit and a cost limit, and is emptied on memory pressure. | `ImageMemoryCache` |
-| **BR-13** | `AsyncImage` appears nowhere in the codebase. | enforced by review and by a source-scanning test |
-| **BR-14** | Favorite state is local and persists only character identifiers across app launches. Toggling it never creates a remote request or stores a `Character` value. | `CharacterFavoriteStore`, `CharacterListViewModel` |
+| **BR-1** | Page size belongs to the API. Neither feature computes a page number, offset, or end-of-feed state from `items.count`. | both list view models |
+| **BR-2** | A pagination trigger is accepted only while the feature is idle/loaded and its cursor is non-nil. Failed states do not auto-retry; Retry is a tap, not a scroll or timer. | both list view models |
+| **BR-3** | The current trigger is the final item appearing. Characters express that policy as `prefetchDistance = 0`; changing the constant changes the trigger window without changing the view. | both list views and view models |
+| **BR-4** | `hasMore` is derived only from `nextPage != nil`. | `Page<T>` and both view models |
+| **BR-5** | A first-page failure with no visible feed is full-screen. A later-page or refresh failure is inline and preserves every visible item. | both list view models and views |
+| **BR-6** | Retry is manual. An ordinary first/next failure repeats the failed page. A failed Character refresh intentionally continues from its preserved pre-refresh cursor; a failed Episode refresh repeats page 1 because Episodes retains the failed operation kind. | both list view models |
+| **BR-7** | Refresh cancels superseded page work, advances the generation, requests page 1, and keeps existing rows visible until success replaces them. It does not clear the image cache. | both list view models |
+| **BR-8** | A completion carrying a stale generation is discarded without mutating state. Cancellation is cooperative and is never the sole race guard. | both list view models |
+| **BR-9** | Offline is a transport error, not a mode. `URLError.notConnectedToInternet` gets dedicated localized copy in the ordinary error slots. | `APIError` → `ErrorMessageFactory` |
+| **BR-10** | Concurrent observers of the same normalized image URL produce one network request. | `ImageLoader` in-flight table |
+| **BR-11** | A shared image download is cancelled only when its last observer leaves. | `ImageLoader` reference counting |
+| **BR-12** | The memory-only image cache is bounded by both count and decoded-byte cost and is emptied on memory pressure. | `ImageMemoryCache` |
+| **BR-13** | `AsyncImage` appears nowhere as a type use in the codebase. | repository policy test |
+| **BR-14** | Favorite state is local and persists only Character identifiers. Toggling never performs a remote request or stores a `Character`. | favorite store and Character view model |
+| **BR-15** | Tab switching preserves each feature's view model, navigation container, loaded pages, cursor, and in-flight page work. Reappearance never duplicates page 1. | `CompositionRoot`, both list view models |
+| **BR-16** | Character layout is List or two-column Grid, restores before first render, and changes presentation only. It does not reload or persist feed/query/navigation state. | layout store and Character presentation |
+| **BR-17** | Character status and trimmed name are server query parameters. They compose; status changes reload immediately, typing debounces for two seconds, and stale query results cannot overwrite the current feed. | Character service and view model |
+| **BR-18** | Episodes owns an independent list-only paginator. Its current model is identifier, name, episode code, and air date; Episode filtering and detail are not implemented. | Episodes feature |
 
-Two of these rules deliberately contradict `docs/spec.md`: BR-3 and BR-11.
-Both changes are recorded in the [changes table](README.md#changes-vs-specmd) and justified in [ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row) and [ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation).
+BR-3 and BR-11 deliberately differ from the historical `docs/spec.md`. The tradeoffs
+are recorded in [ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row) and
+[ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation).
 
 ## 5. Error presentation
 
-There are exactly two error slots, and every failure lands in one of them.
+There are two recoverable-error slots plus the Character no-results state.
 
 | Situation | Slot | Content |
 |---|---|---|
-| Page 1 fails, list is empty | full-screen state | icon, message, Retry button |
-| Page *n* > 1 fails | inline row at the bottom of the list | message, Retry button; all loaded rows stay |
-| Refresh fails | inline row at the bottom | message, Retry button; the previous list stays intact ([BR-7](#4-behaviour-rules)) |
-| An image fails | the row's placeholder | a broken-image symbol; never an alert, never a retry button |
+| First page fails and no feed is visible | full-screen | localized message and Retry |
+| Later page fails | inline footer | localized message and Retry; loaded pages remain |
+| Refresh fails | inline footer | localized message and Retry; prior feed remains |
+| Filtered Character page 1 returns `404` | full-screen no-results state | localized guidance to change name or status; no Retry |
+| An image fails | image placeholder | broken-image symbol; no alert or retry button |
 
-Alerts are not used for load failures.
-An alert interrupts, and a failed page is not an interruption — it is a state of the screen.
+Alerts are not used for load failures. Presentation copy is selected by
+`ErrorMessageFactory`; only the offline transport case gets bespoke wording ([BR-9](#4-behaviour-rules)).
 
-Message copy is chosen in the presentation layer by the `APIError` case, and only the
-offline case gets bespoke wording ([BR-9](#4-behaviour-rules)).
+## 6. Explicitly out of scope for the current version
 
-## 6. Out of scope for v1
+These are feature-scope decisions, not permission to lower the quality of implemented
+behaviour:
 
-These are decisions about **feature scope**, not about quality — see [section 1.1](#11-code-quality-bar--the-base-requirement).
-Recorded explicitly so that "why isn't this here" never has to be asked:
+- **disk image caching** — the bounded cache is memory-only ([BR-12](#4-behaviour-rules));
+- **offline feed persistence** — no cached pages, request queue, reachability monitor, or
+  offline mode;
+- **feed/query/navigation persistence** — only Character layout and favorite identifiers
+  survive relaunch; loaded pages, cursors, selected status, search text, failures, and
+  navigation do not;
+- **unused wire fields** — Character `type`, episode URL array, `url`, and `created`, plus
+  Episode character URL array, `url`, and `created`, do not cross into app models;
+- **Episode filtering, search, favorites, images, or detail**;
+- **a second language**.
 
-- **disk cache for images** — v1 is memory only ([BR-12](#4-behaviour-rules));
-- **offline mode** — no cached feed, no request queue, no reachability monitoring ([BR-9](#4-behaviour-rules) covers the only offline behaviour there is);
-- **feed persistence** — only the character layout preference and favorite identifiers
-  survive a relaunch; loaded pages, queries, failures, and navigation live only as long
-  as the process;
-- **the `episode` array and the `url`/`created` fields** — decoded away, not modelled;
-- **translation into a second language.**
-
-The last item concerns the translation only.
-The localisation infrastructure is built to the production standard from the start: every user-facing string lives in a String Catalog, no displayed literal appears in code, and adding a second language must come down to filling in the catalogue without touching a single `.swift` file.
+Localisation infrastructure is complete despite the last scope cut: every static
+displayed and accessibility string is catalog-backed, and adding a language requires
+catalog work rather than Swift edits.
 
 ## 7. Done criteria
 
-1. The list loads page 1 on appear and keeps appending pages as the user scrolls to the bottom.
-2. Reaching the end of the feed stops the requests and shows no spinner.
-3. Killing the network mid-feed produces an inline error row; restoring it and tapping Retry continues the feed from the page that failed.
-4. Pull-to-refresh returns the list to page 1 without a visible flash of an empty list.
-5. Scrolling fast through the list issues no duplicate requests for the same page and no duplicate downloads for the same image.
-6. Every rule BR-1…BR-14 is covered by a test that fails when the rule is removed.
-7. The project builds in Swift 6 language mode with zero concurrency warnings.
-8. No test touches the real API ([06-Testing, section 3](06-Testing.md#3-the-network-policy)).
+1. Both tabs load page 1 and append cursor-provided pages as the user reaches the end.
+2. End-of-feed stops requests and shows no loading footer.
+3. First-page and later-page errors render in their specified slots; manual Retry repeats
+   the documented operation.
+4. Pull-to-refresh preserves visible rows until page 1 replaces them, with stale
+   completions discarded.
+5. Tab switches preserve independent Character and Episode state without duplicate page
+   requests or cross-contamination.
+6. Character List/Grid, layout restoration, status filtering, debounced name search,
+   no-results presentation, detail navigation, and local favorites behave as specified.
+7. Fast scrolling produces neither duplicate page requests nor duplicate image downloads.
+8. Every rule BR-1…BR-18 has coverage that fails when the rule is removed.
+9. No test touches the live API; unit and UI tests use deterministic seams and fixtures.
+10. The project builds in Swift 6 mode with strict concurrency and warnings-as-errors,
+    with no app-source or concurrency warning.
+11. All unit and UI tests pass on the canonical simulator destination.
+12. No explicitly out-of-scope feature has been partially introduced.
+
+All twelve criteria were re-audited against every production and test source file on
+2026-08-09. The clean canonical build and all 150 tests passed; the exact verification
+record and external Xcode diagnostics are in the
+[development-plan completion audit](07-Development-Plan.md#final-completion-audit--2026-08-09).
