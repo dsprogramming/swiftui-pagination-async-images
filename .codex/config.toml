@@ -1,0 +1,10 @@
+[features]
+# Make repository-trusted lifecycle hooks available for later infrastructure slices.
+hooks = true
+
+# Keep repository workflows able to delegate explicitly bounded parallel work.
+multi_agent = true
+
+[agents]
+# Bound resource use to three child threads while leaving the primary thread separate.
+max_concurrent_threads_per_session = 3

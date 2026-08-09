@@ -1,0 +1,98 @@
+# Permit common repository inspection without expanding authority to Git mutations.
+prefix_rule(
+    pattern = [
+        "git",
+        ["status", "diff", "log", "show", "rev-parse", "ls-files"],
+    ],
+    decision = "allow",
+    justification = "These Git subcommands inspect repository state without changing commits or working-tree files.",
+    match = [
+        "git status --short --untracked-files=all",
+        "git diff --check",
+        "git log --oneline -5",
+        "git show --stat HEAD",
+        "git rev-parse HEAD",
+        "git ls-files .codex",
+    ],
+    not_match = [
+        "git add .codex/config.toml",
+        "git commit -m maintenance",
+        "git push origin main",
+    ],
+)
+
+# Permit the repository's documented canonical build command.
+prefix_rule(
+    pattern = [
+        "xcodebuild",
+        "-project",
+        "PaginationAndAsyncImages.xcodeproj",
+        "-scheme",
+        "PaginationAndAsyncImages",
+        "-destination",
+        "generic/platform=iOS Simulator",
+        "build",
+    ],
+    decision = "allow",
+    justification = "This is the canonical build verification command documented for this trusted repository.",
+    match = [
+        "xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'generic/platform=iOS Simulator' build",
+    ],
+    not_match = [
+        "xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages build",
+        "xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme AnotherScheme -destination 'generic/platform=iOS Simulator' build",
+    ],
+)
+
+# Permit the repository's documented canonical simulator test command.
+prefix_rule(
+    pattern = [
+        "xcodebuild",
+        "-project",
+        "PaginationAndAsyncImages.xcodeproj",
+        "-scheme",
+        "PaginationAndAsyncImages",
+        "-destination",
+        "platform=iOS Simulator,name=iPhone Air",
+        "test",
+    ],
+    decision = "allow",
+    justification = "This is the canonical test verification command documented for this trusted repository.",
+    match = [
+        "xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone Air' test",
+    ],
+    not_match = [
+        "xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages test",
+        "xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages -destination 'platform=iOS Simulator,name=iPhone 16' test",
+    ],
+)
+
+# Keep repository history and remote publication under explicit user control.
+prefix_rule(
+    pattern = ["git", ["commit", "push"]],
+    decision = "prompt",
+    justification = "Creating commits or publishing repository state requires explicit user approval.",
+    match = [
+        "git commit -m 'chore: example'",
+        "git push origin main",
+    ],
+    not_match = [
+        "git status --short",
+        "git pull --ff-only",
+    ],
+)
+
+# Block command families that can irreversibly discard local repository work.
+prefix_rule(
+    pattern = ["git", ["reset", "clean"]],
+    decision = "forbidden",
+    justification = "These commands can discard work or remove untracked files; inspect with git status and git diff, then use a user-approved recoverable alternative.",
+    match = [
+        "git reset --hard HEAD",
+        "git clean -fdx",
+    ],
+    not_match = [
+        "git status --short",
+        "git diff --check",
+    ],
+)
