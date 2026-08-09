@@ -263,13 +263,13 @@ class PreToolUsePolicyTests(HookRepositoryTestCase):
             "git status --short",
             "git diff --check",
             "pwd",
-            'git commit -m "authorization is governed elsewhere"',
             "git clean -n",
             "git clean --dry-run --force",
             "git checkout feature-branch",
             "git add -- .codex/hooks.json",
             'git add -- "folder/a file.swift"',
             "git add -- one.swift two.swift",
+            "git push origin main",
             "rm -rf build",
             'echo "a quoted ; separator"',
             "echo '$(git add -A)'",
@@ -298,6 +298,9 @@ class PreToolUsePolicyTests(HookRepositoryTestCase):
             "git add -u",
             "git add --pathspec-from-file paths.txt",
             "git add -A -- one.swift",
+            "git add -- ':(glob)**'",
+            "git add -- ':(top,glob)**/*.swift'",
+            "git add -- .codex",
         )
         for command in blocked_commands:
             with self.subTest(command=command):
@@ -318,6 +321,11 @@ class PreToolUsePolicyTests(HookRepositoryTestCase):
             "git checkout -- tracked.txt",
             'git checkout HEAD -- "file with spaces.swift"',
             f'git -C "{self.repository}" checkout -- tracked.txt',
+            "git checkout --force HEAD",
+            "git checkout -f HEAD",
+            "git restore tracked.txt",
+            "git restore --source=HEAD --staged --worktree .",
+            "git commit -m maintenance",
         )
         for command in blocked_commands:
             with self.subTest(command=command):
@@ -345,6 +353,7 @@ class PreToolUsePolicyTests(HookRepositoryTestCase):
             "rm -rf ~",
             'rm -rf "$PWD"',
             f'rm -rf "{root_link}"',
+            "rm -rf ..",
         )
         for command in blocked_commands:
             with self.subTest(command=command):
@@ -353,6 +362,9 @@ class PreToolUsePolicyTests(HookRepositoryTestCase):
     def test_recursive_deletion_resolves_targets_from_a_repository_subdirectory(self) -> None:
         self.assert_pre_denial(self.run_pre("rm -rf ..", self.nested_directory))
         self.assert_silent_success(self.run_pre("rm -rf cache", self.nested_directory))
+
+    def test_compound_directory_change_cannot_hide_repository_ancestor_deletion(self) -> None:
+        self.assert_pre_denial(self.run_pre("cd nested && rm -rf .."))
 
     def test_unresolved_recursive_deletion_target_is_denied(self) -> None:
         for command in ('rm -rf "$BUILD_DIRECTORY"', "rm -rf 'build/*'"):
@@ -379,6 +391,7 @@ class PreToolUsePolicyTests(HookRepositoryTestCase):
             'echo "$(git add -A)"',
             "echo `git reset --hard`",
             'printf "%s" "$(sh -c \'git clean -fdx\')"',
+            "sh -c 'git restore --source=HEAD --worktree .'",
         )
         for command in blocked_commands:
             with self.subTest(command=command):

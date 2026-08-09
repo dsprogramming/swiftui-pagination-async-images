@@ -21,6 +21,15 @@ Steps 0–23 are complete. The command **“Implement the next development-plan 
 therefore reports that no implementation step remains; follow-on work must be scoped as
 maintenance or as a documented new version.
 
+Trusted project configuration, read-only specialist reviewers, command rules, hooks,
+and project skills are documented in
+[`docs/08-Codex-CLI-Infrastructure.md`](docs/08-Codex-CLI-Infrastructure.md). Review the
+checked-in Codex files before trusting the checkout. The complete offline handoff is:
+
+```bash
+./.agents/skills/verify-project/scripts/verify.sh
+```
+
 ## How to run
 
 ```bash

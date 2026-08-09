@@ -351,7 +351,9 @@ def git_subcommand(tokens: list[str]) -> tuple[str | None, list[str]]:
 def broad_pathspec(pathspec: str, cwd: Path, repo_root: Path) -> bool:
     if pathspec in {".", "./", "*", "**", ":/", ":/*", ":(top)"}:
         return True
-    if any(character in pathspec for character in {"$", "`"}):
+    if pathspec.startswith(":"):
+        return True
+    if any(character in pathspec for character in {"$", "`", "*", "?", "[", "]"}):
         return True
     if pathspec.startswith(":(top)") and pathspec.removeprefix(":(top)") in {"", "*", "**"}:
         return True
@@ -359,7 +361,8 @@ def broad_pathspec(pathspec: str, cwd: Path, repo_root: Path) -> bool:
         candidate = Path(os.path.expanduser(pathspec))
         if not candidate.is_absolute():
             candidate = cwd / candidate
-        return candidate.resolve() == repo_root
+        resolved_candidate = candidate.resolve()
+        return resolved_candidate == repo_root or resolved_candidate.is_dir()
     except (OSError, RuntimeError):
         return True
 
@@ -431,14 +434,24 @@ def git_policy_reason(tokens: list[str], cwd: Path, repo_root: Path) -> str | No
     subcommand, arguments = git_subcommand(tokens)
     if subcommand in {"add", "stage"}:
         return add_policy_reason(arguments, cwd, repo_root)
+    if subcommand == "commit":
+        return "git commit is blocked by the repository's Git handoff policy."
     if subcommand == "reset" and any(
         argument == "--hard" or argument.startswith("--hard=") for argument in arguments
     ):
         return "git reset --hard is blocked because it discards working-tree changes."
     if subcommand == "clean":
         return clean_policy_reason(arguments)
-    if subcommand == "checkout" and "--" in arguments:
-        return "git checkout -- is blocked because it can discard working-tree changes."
+    if subcommand == "restore":
+        return "git restore is blocked because it can discard working-tree or index changes."
+    if subcommand == "checkout" and (
+        "--" in arguments
+        or any(
+            argument in {"-f", "--force"} or argument.startswith("--force=")
+            for argument in arguments
+        )
+    ):
+        return "Destructive git checkout is blocked because it can discard working-tree changes."
     return None
 
 
@@ -489,18 +502,18 @@ def rm_policy_reason(tokens: list[str], cwd: Path, repo_root: Path) -> str | Non
     if not targets:
         return "Recursive deletion without an explicit target is blocked."
 
-    protected_paths = {
-        Path("/").resolve(): "filesystem root",
-        Path.home().resolve(): "user home",
-        repo_root: "repository root",
-    }
+    protected_paths = (
+        (Path("/").resolve(), "filesystem root"),
+        (Path.home().resolve(), "user home"),
+        (repo_root, "repository root"),
+    )
     for target in targets:
         resolved_target = expand_known_target(target, cwd)
         if resolved_target is None:
             return "Recursive deletion with an unresolved target is blocked."
-        label = protected_paths.get(resolved_target)
-        if label is not None:
-            return f"Recursive deletion of the {label} is blocked."
+        for protected_path, label in protected_paths:
+            if protected_path == resolved_target or resolved_target in protected_path.parents:
+                return f"Recursive deletion of the {label} or one of its ancestors is blocked."
     return None
 
 

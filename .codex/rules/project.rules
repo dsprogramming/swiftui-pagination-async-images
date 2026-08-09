@@ -67,13 +67,25 @@ prefix_rule(
     ],
 )
 
-# Keep repository history and remote publication under explicit user control.
+# Repository instructions categorically reserve commit creation for the user.
 prefix_rule(
-    pattern = ["git", ["commit", "push"]],
-    decision = "prompt",
-    justification = "Creating commits or publishing repository state requires explicit user approval.",
+    pattern = ["git", "commit"],
+    decision = "forbidden",
+    justification = "AGENTS.md prohibits agents from creating commits; provide the exact handoff command instead.",
     match = [
         "git commit -m 'chore: example'",
+    ],
+    not_match = [
+        "git push origin main",
+    ],
+)
+
+# Keep remote publication under explicit user control.
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Publishing repository state requires explicit user approval.",
+    match = [
         "git push origin main",
     ],
     not_match = [
@@ -84,12 +96,13 @@ prefix_rule(
 
 # Block command families that can irreversibly discard local repository work.
 prefix_rule(
-    pattern = ["git", ["reset", "clean"]],
+    pattern = ["git", ["reset", "clean", "restore"]],
     decision = "forbidden",
     justification = "These commands can discard work or remove untracked files; inspect with git status and git diff, then use a user-approved recoverable alternative.",
     match = [
         "git reset --hard HEAD",
         "git clean -fdx",
+        "git restore --source=HEAD --staged --worktree .",
     ],
     not_match = [
         "git status --short",

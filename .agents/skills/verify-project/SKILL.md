@@ -11,7 +11,8 @@ description: Run this repository's complete offline verification workflow, inclu
    commit, delete, install dependencies, or contact the real API.
 3. Run `scripts/verify.sh` from any path inside the repository. Do not replace its
    iPhone Air destination or weaken its command set unless maintained documentation is
-   changed through a separate decision.
+   changed through a separate decision. The script must stop before the canonical build
+   and complete test suite when a Codex or focused fixture-policy gate fails.
 4. Preserve and report the log-directory path printed by the script. Do not summarize
    away command failures.
 5. Report each check's result, the complete unit/UI test totals, and both warning

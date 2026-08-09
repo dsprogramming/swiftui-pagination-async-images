@@ -12,6 +12,7 @@ The point is technique, not a product: pagination, asynchronous image loading wi
 | [05 — Image loading](05-Image-Loading.md) | `CacheKey`, the memory cache, reference-counted cancellation, download and decode, `RemoteImage` |
 | [06 — Testing](06-Testing.md) | the pyramid, the two seams, the network policy, test-case tables, behaviour-rule coverage map |
 | [07 — Development plan](07-Development-Plan.md) | completed Steps 0–23, final audit evidence, Definition of Done, technical debt registry |
+| [08 — Codex CLI infrastructure](08-Codex-CLI-Infrastructure.md) | user/project configuration, trust, rules, read-only reviewers, hooks, skills, CLI operations, verification, security, and rollback |
 | [spec.md](spec.md) | the original input the skeleton was generated from — historical, not maintained |
 
 Start from the [development plan](07-Development-Plan.md); it records the completed

@@ -31,6 +31,8 @@ All project documentation lives in `docs/`.
    - `docs/03-Architecture.md` defines layers, dependencies, concurrency, engineering standards, and ADRs.
    - `docs/04-Pagination.md`, `docs/05-Image-Loading.md`, and `docs/06-Testing.md` define the detailed behavior and required test cases.
 4. Treat `docs/spec.md` as historical input only; it is not maintained and is superseded where the maintained documentation says otherwise.
+5. For Codex configuration, trust, hooks, rules, custom agents, project skills, and
+   verification infrastructure, read `docs/08-Codex-CLI-Infrastructure.md`.
 
 If a decision is needed that the documentation does not cover, stop and ask the user, offering concrete options. Do not invent architecture silently. After the user decides, record the decision as an ADR in `docs/03-Architecture.md` before implementing it.
 
@@ -49,6 +51,21 @@ When the user gives the command **â€œImplement the next development-plan step.â€
 9. Stop after that single step and report what changed, the verification results, the documentation/checkbox updates, and the Git handoff.
 
 This workflow does not run for repository maintenance, documentation-only administration, configuration work, or migration work unless the user explicitly asks to implement a development-plan step. Such work must not advance or check off a product-development step.
+
+## Codex infrastructure maintenance
+
+- Keep repository configuration local and credential-free. Do not add an MCP server,
+  plugin, automation, publication file, or lifecycle hook without an explicitly scoped
+  request and maintained documentation for its actual behavior.
+- Treat custom reviewers as read-only. The primary agent owns synthesis, independent
+  validation, and every repair.
+- Validate infrastructure changes with the hook/rule/skill tests, strict configuration
+  parsing, Bash syntax checks, and `git diff --check` documented in
+  `docs/08-Codex-CLI-Infrastructure.md`.
+- Run `$verify-project` when a complete offline Xcode handoff is required. A failed
+  fixture-policy gate must stop before the complete test suite.
+- Infrastructure maintenance does not update product-step checkboxes or technical-debt
+  status unless the corresponding maintained state actually changes.
 
 ## Git handoff
 

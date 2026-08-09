@@ -40,7 +40,7 @@ run_and_capture \
 run_and_capture \
     "Codex repository-policy tests" \
     "03-codex-policy-tests.log" \
-    /usr/bin/python3 -m unittest discover -s .codex/tests -p 'test_*.py'
+    /usr/bin/python3 -B -m unittest discover -s .codex/tests -p 'test_*.py'
 
 run_and_capture \
     "Xcode repository-policy tests" \
@@ -48,6 +48,14 @@ run_and_capture \
     xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages \
     -destination 'platform=iOS Simulator,name=iPhone Air' \
     -only-testing:PaginationAndAsyncImagesTests/RepositoryPolicyTests test
+
+if [[ "$overall_status" -ne 0 ]]; then
+    echo
+    echo "Verification logs: $verification_log_directory"
+    echo "VERIFICATION FAILED BEFORE CANONICAL BUILD"
+    echo "Repository policy checks must pass before the complete suite can run offline."
+    exit 1
+fi
 
 run_and_capture \
     "Canonical build" \
@@ -75,21 +83,11 @@ grep -Eih \
     "$verification_log_directory"/06-canonical-tests.log \
     > "$warning_candidates" || true
 
-while IFS= read -r warning_line; do
-    if [[ "$warning_line" == *"Metadata extraction skipped"* ]]; then
-        echo "$warning_line" >> "$accepted_warnings"
-    elif [[ "$warning_line" == *"DebuggerVersionStore"* \
-        || "$warning_line" == *"no debugger version"* \
-        || "$warning_line" == *"does not contain a debugger version"* ]]; then
-        echo "$warning_line" >> "$accepted_warnings"
-    elif [[ "$warning_line" == *"UIAccessibilityLoaderWebShared"* \
-        && "$warning_line" == *"WebCore"* \
-        && "$warning_line" == *"WebKit"* ]]; then
-        echo "$warning_line" >> "$accepted_warnings"
-    elif [[ -n "$warning_line" ]]; then
-        echo "$warning_line" >> "$unexpected_warnings"
-    fi
-done < "$warning_candidates"
+/usr/bin/python3 -B \
+    .agents/skills/verify-project/scripts/classify_warnings.py \
+    "$warning_candidates" \
+    "$accepted_warnings" \
+    "$unexpected_warnings" || overall_status=1
 
 echo
 echo "=== Warning classification ==="

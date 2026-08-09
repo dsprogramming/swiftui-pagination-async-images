@@ -193,11 +193,21 @@ struct RepositoryPolicyTests {
             path: "PaginationAndAsyncImages.xcodeproj/xcshareddata/xcschemes/PaginationAndAsyncImages.xcscheme"
         )
         let schemeSource = try String(contentsOf: schemeFile, encoding: .utf8)
-        let testAction = try #require(
-            schemeSource.split(separator: "<LaunchAction", maxSplits: 1).first
+        let testActionStart = try #require(schemeSource.range(of: "<TestAction"))
+        let sourceFromTestAction = schemeSource[testActionStart.lowerBound...]
+        let testActionEnd = try #require(sourceFromTestAction.range(of: "</TestAction>"))
+        let testAction = sourceFromTestAction[..<testActionEnd.upperBound]
+        let fixtureName = "argument = \"USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES\""
+        let fixtureOccurrenceCount = testAction.components(separatedBy: fixtureName).count - 1
+        #expect(fixtureOccurrenceCount == 1)
+        let fixtureNameRange = try #require(testAction.range(of: fixtureName))
+        let sourceFromFixtureName = testAction[fixtureNameRange.lowerBound...]
+        let fixtureElementEnd = try #require(
+            sourceFromFixtureName.range(of: "</CommandLineArgument>")
         )
+        let fixtureElement = sourceFromFixtureName[..<fixtureElementEnd.upperBound]
 
-        #expect(testAction.contains("USE_LAUNCH_ARGUMENT_FIXTURE_SERVICES"))
+        #expect(fixtureElement.contains("isEnabled = \"YES\""))
     }
 
     private var repositoryRoot: URL {
