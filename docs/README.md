@@ -7,7 +7,7 @@ The point is technique, not a product: pagination, asynchronous image loading wi
 |---|---|
 | [01 — Specification](01-Specification.md) | goal, **quality bar**, terminology, screens, behaviour rules BR-1…BR-18, error presentation, scope boundaries, done criteria |
 | [02 — API contract](02-API-Contract.md) | endpoints, the response envelope, the cursor, DTO ↔ model mapping, `Status` decoding, `APIError`, the request pipeline |
-| [03 — Architecture](03-Architecture.md) | layers and folders, dependency rules, DI, the concurrency contract, engineering standards, 32 ADRs |
+| [03 — Architecture](03-Architecture.md) | layers and folders, dependency rules, DI, the concurrency contract, engineering standards, 33 ADRs |
 | [04 — Pagination](04-Pagination.md) | the state machine, the trigger and the guard, refresh and the generation counter, retry, a table of 12 race scenarios |
 | [05 — Image loading](05-Image-Loading.md) | `CacheKey`, the memory cache, reference-counted cancellation, download and decode, `RemoteImage` |
 | [06 — Testing](06-Testing.md) | the pyramid, the two seams, the network policy, test-case tables, behaviour-rule coverage map |
@@ -36,11 +36,9 @@ These are different axes, and cutting the first is never permission to cut the s
 Statement and consequences: [Specification, section 1.1](01-Specification.md#11-code-quality-bar--the-base-requirement).
 Concrete standards: [Architecture, section 8](03-Architecture.md#8-engineering-quality-standards).
 
-## Why this document set, and not the usual one
+## Why this document set
 
-The reference project this borrows its shape from (`RestaurantReservation`) is a DDD exercise, and its second document is 460 lines of aggregates, value objects and invariants.
-
-That chapter has no counterpart here.
+This project does not need a separate domain-model chapter.
 The remote-facing model is `Character`, `Place`, `Status`, `CharacterStatusFilter`,
 `Episode`, and `Page<T>` — six value types with no invariants, consistency boundaries,
 or domain behaviour.
@@ -51,7 +49,8 @@ So the substance moved to where it actually lives.
 Pagination and image loading each get a document of their own rather than a section inside Architecture, because they *are* the project: each carries concurrency semantics that need a table of cases, each maps onto a test suite, and each is what gets re-read while writing code.
 Architecture is then free to stay about structure, and those two stay about behaviour under concurrency.
 
-What did carry over unchanged: the level of detail, the ADR format, the Definition of Done, the step plan with checkboxes, and the technical debt registry.
+The documentation instead keeps its detail where it is useful: ADRs, a Definition of
+Done, the checked step plan, behavior tables, and the technical-debt registry.
 
 ## Key decisions in one paragraph
 

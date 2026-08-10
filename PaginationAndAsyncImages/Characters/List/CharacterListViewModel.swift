@@ -10,7 +10,7 @@ final class CharacterListViewModel {
 
     private static let searchDebounceDuration: Duration = .seconds(2)
     private static let logger = Logger(
-        subsystem: "com.dsprogramming.paginationandasyncimages",
+        subsystem: "com.example.paginationandasyncimages",
         category: "pagination"
     )
 

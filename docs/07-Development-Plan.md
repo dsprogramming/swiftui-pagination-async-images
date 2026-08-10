@@ -82,6 +82,36 @@ warnings-as-errors settings, and fixture-service selection for every test action
 technical-debt registry below is the authoritative list of deliberate limitations that
 remain; no out-of-scope feature was partially introduced.
 
+## Public-release snapshot audit — 2026-08-10
+
+**Status: version 0.1 is complete as a manually published educational source
+snapshot.** ADR-33 records the selected MIT license, public release version, and neutral
+sample identifier. The root README identifies the project as an educational sample,
+describes the repository's Codex agents, settings, rules, hooks, skills, tools, and
+verification, and provides a linked tree for every project document.
+
+The tracked release snapshot was checked for private affiliations, local absolute paths,
+personal email addresses, common credential/token patterns, private keys, signing
+material, environment files, and tracked Xcode user data. No such material remains in
+the snapshot. Public platform, tool, and API names remain only where needed to explain
+dependencies, commands, and the educational data source. The ignore policy now excludes
+common local credentials and signing artifacts before they can be staged accidentally.
+
+The complete offline verification workflow passed after the release metadata changes:
+
+- 30 Codex hook, rule, skill, and warning-policy tests passed;
+- the focused fixture-service and repository-policy gate passed all 7 tests;
+- the canonical build succeeded with warnings treated as errors;
+- Swift Testing passed **139 tests in 26 suites**;
+- XCTest passed all **12 offline UI tests**;
+- the combined canonical result is **151 tests, zero failures**;
+- no app-source, compiler, Clang, or Swift-concurrency warning was emitted.
+
+Only the three external Xcode/iOS-runtime diagnostic families documented in the final
+completion audit were emitted and accepted by exact classification. The verification
+logs for this audit were preserved at the path reported by the release handoff; they are
+temporary local evidence and are not part of the repository.
+
 ## Global conventions
 
 **Files.** One primary type per file; file name equals type name. Extensions live with their own type until they outgrow it.

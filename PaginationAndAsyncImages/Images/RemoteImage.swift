@@ -5,7 +5,7 @@ import OSLog
 @MainActor
 struct RemoteImage: View {
     private static let logger = Logger(
-        subsystem: "com.dsprogramming.paginationandasyncimages",
+        subsystem: "com.example.paginationandasyncimages",
         category: "images"
     )
 

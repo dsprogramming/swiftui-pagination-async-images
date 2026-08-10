@@ -4,7 +4,7 @@ name: PaginationAndAsyncImages
 
 # --- Optional ------------------------------------------------------------------------
 display_name: Pagination & Async Images
-bundle_id: com.dsprogramming.paginationandasyncimages
+bundle_id: com.example.paginationandasyncimages
 platform: ios
 deployment_target: "18.0"
 ui: swiftui
@@ -12,7 +12,7 @@ swift_version: "6.0"
 devices: iphone,ipad
 unit_tests: true
 ui_tests: true
-organization: DS Programming
+organization: Example
 output: ""
 ---
 

@@ -31,6 +31,9 @@ User-level configuration belongs to the developer, not this repository. It inclu
 servers, plugin marketplaces and plugins, personal feature choices, and the trust entry
 for this checkout. These values can affect multiple projects and must not be copied into
 the repository when they contain credentials, machine paths, or personal integrations.
+Generated shell completion and the corresponding `.zshrc`, Bash, Fish, PowerShell, or
+Elvish setup are user-level too. Every developer generates and enables completion on
+their own machine; cloning the repository must never edit a shell startup file.
 
 Repository-level configuration is versioned with the project. A trusted Codex session
 discovers `.codex/config.toml`, `.codex/hooks.json`, `.codex/rules/`, and
@@ -95,8 +98,13 @@ interactive session:
 codex app-server --strict-config --listen stdio:// </dev/null
 ```
 
-No output and exit status zero means the configuration parsed successfully. This checks
-syntax and known keys; it does not prove hook behavior or policy intent.
+Exit status zero means the configuration parsed successfully. This checks syntax and
+known keys; it does not prove hook behavior or policy intent. Codex CLI 0.147.0 can emit
+remote-control transport shutdown warnings when the stdio server receives immediate
+end-of-file, even while `codex features list` reports the removed `remote_control`
+feature as disabled. Those CLI-owned shutdown diagnostics do not indicate a strict
+configuration failure; preserve them in the audit output and judge parsing by the exit
+status. Any non-zero exit remains a failure.
 
 ## 4. Project command rules
 
@@ -347,8 +355,9 @@ re-run strict configuration and repository tests and review the user trust entri
 No MCP server was added because verification requires only local Git, Python, Xcode,
 and Codex CLI behavior; there is no repository service boundary or credentialed tool to
 expose. No plugin was added because the workflows are project-specific checked-in
-skills and agents, not a distributable user installation. No automation or GitHub
-publication file was added because CI remains a documented, unresolved future boundary
+skills and agents, not a distributable user installation. The repository has a public
+README and MIT license for manual GitHub publication, but no automation or GitHub
+Actions workflow was added because CI remains a documented, unresolved future boundary
 rather than current repository behavior.
 
 No `Stop` hook was added because complete Xcode verification is costly and explicitly

@@ -3,7 +3,7 @@ import OSLog
 
 nonisolated struct RemoteCharacterService: CharacterService, Sendable {
     private static let logger = Logger(
-        subsystem: "com.dsprogramming.paginationandasyncimages",
+        subsystem: "com.example.paginationandasyncimages",
         category: "networking"
     )
 

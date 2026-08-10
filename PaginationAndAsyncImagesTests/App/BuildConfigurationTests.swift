@@ -14,4 +14,10 @@ struct BuildConfigurationTests {
         let minimumOSVersion = Bundle.main.infoDictionary?["MinimumOSVersion"] as? String
         #expect(minimumOSVersion == "18.0")
     }
+
+    @Test("marketing version matches the educational release")
+    func marketingVersionMatchesEducationalRelease() {
+        let marketingVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        #expect(marketingVersion == "0.1")
+    }
 }

@@ -13,5 +13,17 @@ xcuserdata/
 .build/
 .swiftpm/
 
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+*.cer
+*.key
+*.mobileprovision
+*.p12
+*.pem
+*.pfx
+GoogleService-Info.plist
+
 # macOS
 .DS_Store

@@ -4,6 +4,7 @@
 
 | Setting | Value | Where |
 |---|---|---|
+| Marketing version | 0.1 | target-level `MARKETING_VERSION` ([ADR-33](#adr-33--the-public-educational-sample-uses-mit-and-version-01)) |
 | Deployment target | iOS 18.0 | project-level `IPHONEOS_DEPLOYMENT_TARGET` |
 | Swift version | 6.0 | project-level `SWIFT_VERSION` |
 | Strict concurrency | `complete` | project-level `SWIFT_STRICT_CONCURRENCY` |
@@ -381,7 +382,8 @@ It was accepted for v1 on grounds that do not apply to a larger project.
 At that decision point the app was roughly fifteen types across four folders; the module
 boundaries would each have contained two or three files, and the `public` annotations
 required to make them talk would have added more noise than the boundaries removed.
-The reference project (`RestaurantReservation`) reaches a scale where this trade flips, and migrates to SPM as a mandatory step; this one does not reach it.
+At larger scale this trade flips and module extraction becomes mandatory; this sample
+does not reach that point.
 
 Recorded as row 1 of the [technical debt registry](07-Development-Plan.md#technical-debt-registry).
 The original second-feature trigger was reached by Episodes; the resulting re-evaluation
@@ -714,3 +716,21 @@ visible target-wide. The remaining limitation stays accepted in the technical-de
 registry. Reassess an SPM split when a third feature arrives, ownership becomes
 multi-team, a component needs independent reuse, or the policy test catches a design
 that access control should have made impossible.
+
+### ADR-33 — The public educational sample uses MIT and version 0.1
+
+The repository is intended to be published as a small educational source sample, not
+as a production product or a claim of ownership over data returned by its public API.
+Its licensing and release identity therefore need to be explicit before publication.
+
+Decision: license the project source and documentation under the MIT License with
+`Copyright (c) 2026 Oleksandr Abakumov`, and set the app and test targets' marketing
+version to `0.1`. Replace the organization-shaped bundle prefix with the neutral sample
+prefix `com.example.paginationandasyncimages`. Keep build number 1.
+
+MIT is deliberately simple and permissive for a teaching repository: reuse,
+modification, and redistribution are allowed while the copyright/license notice and
+the no-warranty terms remain. The license does not grant rights to third-party names,
+marks, or API data, so the public README states that boundary and disclaims affiliation.
+Version 0.1 describes the public sample release; it does not reopen completed Steps
+0–23 or imply App Store distribution readiness.

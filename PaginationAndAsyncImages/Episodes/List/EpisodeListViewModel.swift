@@ -28,7 +28,7 @@ final class EpisodeListViewModel {
     }
 
     private static let logger = Logger(
-        subsystem: "com.dsprogramming.paginationandasyncimages",
+        subsystem: "com.example.paginationandasyncimages",
         category: "pagination"
     )
 
