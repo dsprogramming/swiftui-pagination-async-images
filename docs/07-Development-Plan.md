@@ -1,7 +1,8 @@
 # Development plan and completion record
 
-Steps 0–23 are complete. This remains the single source of truth for how each step was
-implemented, the final verification evidence, and accepted technical debt.
+Steps 0–23 are complete. Step 24 is the next planned implementation. This remains the
+single source of truth for how each step was implemented, the final verification
+evidence, and accepted technical debt.
 
 ---
 
@@ -463,8 +464,9 @@ Every step remains subject to the Definition of Done above.
 
 - The root uses two tabs: **Characters** and **Episodes**. Each tab retains its own
   navigation and loaded state while the user switches tabs.
-- `CharacterListView` supports a list layout and a grid layout with exactly two
-  characters per row. Switching layouts does not reload or discard characters.
+- Step 16 introduced a list layout and a grid layout with exactly two characters per
+  row. Switching layouts does not reload or discard characters; Step 24 makes the grid
+  column count adaptive.
 - Characters support server-side status filtering — All, Alive, Dead, and Unknown —
   plus server-side name search. Both parameters compose, so every page belongs to the
   selected status/name query.
@@ -711,3 +713,40 @@ Swift file, the localisation was not complete.
 
 Roughly 27 hours.
 Steps 9 and 10 are the ones that will take longer than they look, and they are the reason the project exists.
+
+---
+
+## v3 — Adaptive Character grid
+
+### Scope decision
+
+The persisted Character layout remains List or Grid. When Grid is selected, its column
+count is derived from available content width: fit as many cards as possible while
+keeping each card at or above a minimum readable width. The count is not persisted.
+Rotation, iPad sizing, and window resizing change presentation only and preserve the
+loaded feed and all Character feature state. See [ADR-34](03-Architecture.md#adr-34--grid-columns-adapt-to-available-content-width).
+
+## Step 24 — Adaptive Character grid columns
+
+**Goal:** make the Character Grid use available screen space effectively across phone
+orientations, iPad sizes, and window resizing.
+
+**Read before implementation:** [01-Specification](01-Specification.md),
+[03-Architecture](03-Architecture.md), and [06-Testing](06-Testing.md).
+
+- [ ] Replace the fixed two-column grid with a width-adaptive column policy that fits
+  as many cards as possible while respecting a named minimum readable card width.
+- [ ] Validate and document the minimum card width against card content and supported
+  Dynamic Type sizes; keep the resulting column count derived and transient.
+- [ ] Preserve the saved List/Grid choice. Do not persist the column count or change
+  list/grid preference behavior.
+- [ ] Recompute columns when available content width changes, including rotation,
+  iPad layouts, and supported window resizing.
+- [ ] Preserve loaded items, pagination, filter, search, favorites, failures, refresh,
+  and navigation when the column count changes.
+- [ ] Add deterministic column-policy tests at narrow, wide, and boundary widths, plus
+  offline UI coverage for compact and wide layouts and state preservation.
+
+**Criterion:** changing the available content width while Grid is selected changes the
+number of columns to fit the space without narrowing cards below the documented minimum
+or changing the saved layout mode or Character feature state.

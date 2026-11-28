@@ -435,16 +435,20 @@ exists; the dedicated boundary now hosts the Episode service, view model, and li
 
 `CharacterListViewModel` owns the selected list layout, status filter, and name search
 text. The view renders that state and forwards user intent through view-model actions;
-it does not contain state transitions, request logic, or presentation decisions.
+it does not contain feature-state transitions, request logic, or query policy. The view
+may derive transient, container-size-dependent layout geometry.
 
 The view model is already the Character tab's `@MainActor @Observable` single source
-of truth and is retained by `CompositionRoot` while tabs switch. Keeping the layout
-there makes its persistence explicit and lets unit tests verify layout changes without
-needing to inspect a SwiftUI view hierarchy.
+of truth and is retained by `CompositionRoot` while tabs switch. Keeping the selected
+List/Grid mode there makes its persistence explicit and lets unit tests verify mode
+changes without needing to inspect a SwiftUI view hierarchy. Width-dependent grid
+columns are ephemeral view layout derived from the available content width, not view
+model state.
 
-Rejected: `@State` in `CharacterListView`. It is smaller initially, but hides durable
-tab state in the rendering layer and leaves later filtering behaviour split across the
-view and its view model.
+Rejected: `@State` in `CharacterListView` for the durable selected mode. It is smaller
+initially, but hides durable tab state in the rendering layer and leaves later filtering
+behaviour split across the view and its view model. The view may derive transient grid
+geometry from its container size.
 
 ### ADR-19 — Character layout is selected from a toolbar menu
 
@@ -574,9 +578,10 @@ would have forced the features into one model before its tradeoffs were visible.
 initialisation. A missing or invalid stored value resolves to the list layout.
 
 The read occurs before SwiftUI renders `CharacterListView`, so the initial presentation
-never briefly shows List before switching to Grid. The store and its protocol are
-`@MainActor`: preference access happens only while assembling UI state, and no
-background work depends on it.
+never briefly shows List before switching to Grid. The store persists only the selected
+List/Grid mode; an adaptive Grid's current column count is derived at render time and is
+not stored. The store and its protocol are `@MainActor`: preference access happens only
+while assembling UI state, and no background work depends on it.
 
 A layout change is written from `selectLayout(_:)` only. It does not reload, reset, or
 otherwise change the feed, selected status filter, failures, refresh state, or
@@ -734,3 +739,17 @@ the no-warranty terms remain. The license does not grant rights to third-party n
 marks, or API data, so the public README states that boundary and disclaims affiliation.
 Version 0.1 describes the public sample release; it does not reopen completed Steps
 0–23 or imply App Store distribution readiness.
+
+### ADR-34 — Grid columns adapt to available content width
+
+The persisted Character layout preference remains a choice between List and Grid.
+When Grid is selected, the number of columns is derived from the current available
+content width: the layout fits as many cards as possible while keeping each card at or
+above a minimum readable width. Rotation, iPad sizing, and window resizing can
+therefore change the column count without changing the saved List/Grid choice.
+
+The column count is transient presentation geometry. It is not added to the view model
+or preference store, and a width change must not reload data or alter pagination,
+filters, search, favorites, or navigation. The minimum card width is a named layout
+constant and must be validated with the card content and supported Dynamic Type sizes
+during Step 24.

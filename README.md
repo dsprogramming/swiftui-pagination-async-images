@@ -22,7 +22,7 @@ workflows. It uses a public character-and-episode API as an educational data sou
 
 | Area | Included behavior |
 |---|---|
-| Characters | Paginated list and two-column grid, detail navigation, status filtering, debounced name search, and local favorites |
+| Characters | Paginated list and width-adaptive grid, detail navigation, status filtering, debounced name search, and local favorites |
 | Episodes | An independent paginated tab with retained state |
 | Images | URL normalization, bounded memory cache, request deduplication, reference-counted cancellation, and retry UI |
 | Concurrency | Swift 6 strict concurrency, explicit isolation, cancellation checkpoints, stale-response rejection, and retained task ownership |
@@ -102,8 +102,9 @@ Use $review-change to review main..HEAD.
 Use $next-step to implement the next development-plan step.
 ```
 
-The last prompt now reports that Steps 0–23 are complete; it remains as an educational
-example of a narrowly scoped project skill. A non-interactive audit can be started with:
+The last prompt implements the next unchecked development-plan step. Steps 0–23 are
+complete and Step 24 is the current planned extension. A non-interactive audit can be
+started with:
 
 ```bash
 codex exec 'Use $verify-project to run the complete offline verification workflow.'
@@ -140,7 +141,7 @@ gate fails. Tests never use the live API.
     - [`04-Pagination.md`](docs/04-Pagination.md) — feed state machines, triggers, refresh, retry, and race cases
     - [`05-Image-Loading.md`](docs/05-Image-Loading.md) — cache, deduplication, cancellation, and `RemoteImage`
     - [`06-Testing.md`](docs/06-Testing.md) — deterministic seams, offline policy, and coverage map
-    - [`07-Development-Plan.md`](docs/07-Development-Plan.md) — completed Steps 0–23 and technical-debt registry
+    - [`07-Development-Plan.md`](docs/07-Development-Plan.md) — completed Steps 0–23, planned Step 24, and technical-debt registry
     - [`08-Codex-CLI-Infrastructure.md`](docs/08-Codex-CLI-Infrastructure.md) — settings, rules, hooks, agents, skills, commands, and security
     - [`spec.md`](docs/spec.md) — historical skeleton input; superseded by the maintained documents
 

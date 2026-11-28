@@ -96,9 +96,12 @@ Project-owned names do not use `Manager`, `Helper`, `Util`, `Mock`, or `AsyncIma
 
 ### 3.2 Character list
 
-- List and two-column grid layouts selectable from a localized toolbar menu.
+- List and adaptive grid layouts selectable from a localized toolbar menu. The grid
+  fits as many cards as the available content width allows while respecting a
+  minimum readable card width.
 - The selected layout is restored across app launches; switching layouts is
-  presentation-only.
+  presentation-only. The selected List/Grid mode is persisted; the grid's derived
+  column count is recalculated when its available width changes and is not persisted.
 - Server-side status filtering: All, Alive, Dead, and Unknown.
 - Server-side name search with a two-second debounce. Name and status compose.
 - Endless pagination, a next-page loading footer, pull-to-refresh, and manual Retry.
@@ -150,9 +153,10 @@ test that fails when the rule is removed does not exist.
 | **BR-13** | `AsyncImage` appears nowhere as a type use in the codebase. | repository policy test |
 | **BR-14** | Favorite state is local and persists only Character identifiers. Toggling never performs a remote request or stores a `Character`. | favorite store and Character view model |
 | **BR-15** | Tab switching preserves each feature's view model, navigation container, loaded pages, cursor, and in-flight page work. Reappearance never duplicates page 1. | `CompositionRoot`, both list view models |
-| **BR-16** | Character layout is List or two-column Grid, restores before first render, and changes presentation only. It does not reload or persist feed/query/navigation state. | layout store and Character presentation |
+| **BR-16** | Character layout is List or Grid, restores before first render, and changes presentation only. It does not reload or persist feed/query/navigation state. | layout store and Character presentation |
 | **BR-17** | Character status and trimmed name are server query parameters. They compose; status changes reload immediately, typing debounces for two seconds, and stale query results cannot overwrite the current feed. | Character service and view model |
 | **BR-18** | Episodes owns an independent list-only paginator. Its current model is identifier, name, episode code, and air date; Episode filtering and detail are not implemented. | Episodes feature |
+| **BR-19** | When Grid is selected, fit as many cards as the available content width permits while preserving a minimum readable card width. Derive the column count from current width, do not persist it, and change presentation only. | Character grid presentation |
 
 BR-3 and BR-11 deliberately differ from the historical `docs/spec.md`. The tradeoffs
 are recorded in [ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row) and
@@ -206,7 +210,7 @@ catalog work rather than Swift edits.
 6. Character List/Grid, layout restoration, status filtering, debounced name search,
    no-results presentation, detail navigation, and local favorites behave as specified.
 7. Fast scrolling produces neither duplicate page requests nor duplicate image downloads.
-8. Every rule BR-1…BR-18 has coverage that fails when the rule is removed.
+8. Every rule BR-1…BR-19 has coverage that fails when the rule is removed.
 9. No test touches the live API; unit and UI tests use deterministic seams and fixtures.
 10. The project builds in Swift 6 mode with strict concurrency and warnings-as-errors,
     with no app-source or concurrency warning.

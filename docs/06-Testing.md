@@ -161,6 +161,16 @@ Delete the generation comparison and it is the only test that goes red — which
 | Suite isolation | Saving Grid in one isolated suite cannot change a view model backed by another suite |
 | Presentation-only boundary | Persisting layout does not request data or mutate items, cursor, filter, search text, favorites, failure state, or an active refresh |
 
+### Adaptive Character grid
+
+| Test | Expectation |
+|---|---|
+| Column policy | The grid fits the maximum number of cards allowed by the available content width and the named minimum readable card width |
+| Width boundary | Widths immediately below and at each column-count boundary produce the expected count without a card narrower than the minimum |
+| Mode persistence | Only List/Grid is persisted; changing the available width changes the derived column count without changing the saved mode |
+| Presentation-only boundary | A width change does not request data or mutate items, cursor, filter, search text, favorites, failure state, refresh, or navigation |
+| Offline UI | In Grid mode, compact and wide layouts show the expected number of columns; resizing or rotating preserves visible characters and feature state |
+
 ### Character name search
 
 | Test | Expectation |
@@ -315,7 +325,7 @@ XCTest scenarios use Character and Episode fixture services injected by one shar
 launch argument:
 
 1. Paginate the Character list and locate activatable rows by stable identifier.
-2. Switch to the two-column grid after loading a second page; verify the loaded
+2. Switch to the adaptive grid after loading a second page; verify the loaded
    character and its combined accessibility label remain present.
 3. Select a status filter and verify the status-specific fixture feed replaces the
    prior Character result set.
@@ -336,6 +346,9 @@ launch argument:
     label, selected-state, and navigation behavior through stable runtime identifiers.
 12. Terminate and relaunch after favoriting a character; verify the identifier is
     restored while loaded pages and navigation are not.
+13. In Grid mode, exercise compact and wide content widths, including a supported
+    rotation or iPad layout; verify the column count adapts while loaded characters,
+    pagination, queries, favorites, and navigation remain intact.
 
 No network, no timing assertions, no screenshot comparison.
 A UI test here proves the wiring is connected; every behavioural claim is made one level down where it can be made precisely.
@@ -351,7 +364,8 @@ scenario removes that override after first writing its own deterministic identif
 
 ## 8. Not tested
 
-- SwiftUI's own layout and rendering.
+- Pixel-level SwiftUI rendering. The adaptive column policy and its visible behavior
+  across supported content widths are covered by focused and offline UI tests.
 - `NSCache`'s internal eviction algorithm — only that the limits are set and that a memory warning empties it.
 - `URLSession`'s HTTP implementation — the stub sits below it deliberately, so everything above stays real.
 - The real API's availability. That is what the checked-in fixture is for.
@@ -380,6 +394,7 @@ Every rule in [01-Specification](01-Specification.md#4-behaviour-rules) maps to 
 | BR-16 | isolated layout-store restoration/replacement tests and the relaunch UI scenario |
 | BR-17 | debounce, query composition, reset, stale-response, retry, no-results, and offline UI search tests ([§4](#character-name-search)) |
 | BR-18 | independent Episode state-machine/service tests and Episode offline UI scenarios |
+| BR-19 | adaptive column-policy tests and offline compact/wide UI scenarios ([§4](#adaptive-character-grid)) |
 
 If a rule is added to the specification, a row is added here in the same commit.
 A rule with no row is a rule that will be broken without anyone noticing.
