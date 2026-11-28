@@ -13,6 +13,7 @@ The point is technique, not a product: pagination, asynchronous image loading wi
 | [06 — Testing](06-Testing.md) | the pyramid, the two seams, the network policy, test-case tables, behaviour-rule coverage map |
 | [07 — Development plan](07-Development-Plan.md) | completed Steps 0–23, final audit evidence, Definition of Done, technical debt registry |
 | [08 — Codex CLI infrastructure](08-Codex-CLI-Infrastructure.md) | user/project configuration, trust, rules, read-only reviewers, hooks, skills, CLI operations, verification, security, and rollback |
+| [09 — AI development system](09-AI-Development-System.md) | concise overview of the Codex model boundary, instructions, trust, rules, hooks, project skills, specialist agents, and verification system |
 | [spec.md](spec.md) | the original input the skeleton was generated from — historical, not maintained |
 
 Start from the [development plan](07-Development-Plan.md); it records the completed
