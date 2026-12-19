@@ -7,6 +7,7 @@ repository_root="$(git rev-parse --show-toplevel)" || exit 1
 cd "$repository_root" || exit 1
 
 verification_log_directory="$(mktemp -d "${TMPDIR:-/tmp}/pagination-verification.XXXXXX")" || exit 1
+verification_device="${VERIFY_DEVICE:-iPhone Air}"
 overall_status=0
 
 run_and_capture() {
@@ -46,7 +47,7 @@ run_and_capture \
     "Xcode repository-policy tests" \
     "04-xcode-policy-tests.log" \
     xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages \
-    -destination 'platform=iOS Simulator,name=iPhone Air' \
+    -destination "platform=iOS Simulator,name=$verification_device" \
     -only-testing:PaginationAndAsyncImagesTests/RepositoryPolicyTests test
 
 if [[ "$overall_status" -ne 0 ]]; then
@@ -67,7 +68,7 @@ run_and_capture \
     "Complete canonical unit and UI test suite" \
     "06-canonical-tests.log" \
     xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages \
-    -destination 'platform=iOS Simulator,name=iPhone Air' test
+    -destination "platform=iOS Simulator,name=$verification_device" test
 
 warning_candidates="$verification_log_directory/warning-candidates.log"
 accepted_warnings="$verification_log_directory/accepted-external-warnings.log"

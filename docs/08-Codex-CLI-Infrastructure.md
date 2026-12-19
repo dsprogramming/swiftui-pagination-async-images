@@ -16,6 +16,7 @@ The relevant repository surface is deliberately small:
 | `.codex/agents/` | defines the three read-only specialist reviewers |
 | `.codex/tests/` | executes hook, rule, warning-classifier, and skill-structure contracts |
 | `.agents/skills/` | contains the three repository workflows available to Codex |
+| `.github/workflows/ci.yml` | runs the Codex policy tests and offline verification on GitHub, with a manual macOS runner choice and uploaded logs |
 
 Official behavior outside this repository is documented in the Codex
 [configuration](https://developers.openai.com/codex/config-advanced),
@@ -292,6 +293,11 @@ inside the scheme's `TestAction` and enabled. If any infrastructure or focused p
 test fails, the script exits before the complete suite, preventing a broken fixture
 boundary from progressing to a potentially live service selection.
 
+Both simulator destinations use `iPhone Air` by default. Setting `VERIFY_DEVICE` overrides
+only the simulator name, not the project, scheme, or action; the build remains generic.
+CI sets it to `iPhone 16` on the `macos-15` runner because that image's default Xcode
+16.4 toolchain has no iPhone Air simulator.
+
 The classifier accepts only the three external diagnostics maintained in
 `03-Architecture.md`: App Intents metadata extraction skipped by the App Intents
 processor, Xcode's `DebuggerVersionStore` diagnostic, and the simulator runtime's
@@ -350,15 +356,21 @@ with `git revert <commit>` and review the resulting patch. Avoid deleting `.code
 unreviewed destructive restore can also discard later maintenance. After rollback,
 re-run strict configuration and repository tests and review the user trust entries.
 
-## 12. Deliberate omissions and future CI
+## 12. Deliberate omissions and GitHub Actions
 
 No MCP server was added because verification requires only local Git, Python, Xcode,
 and Codex CLI behavior; there is no repository service boundary or credentialed tool to
 expose. No plugin was added because the workflows are project-specific checked-in
 skills and agents, not a distributable user installation. The repository has a public
-README and MIT license for manual GitHub publication, but no automation or GitHub
-Actions workflow was added because CI remains a documented, unresolved future boundary
-rather than current repository behavior.
+README and MIT license for manual GitHub publication.
+
+The [CI workflow](../.github/workflows/ci.yml) runs on pushes to `main`, pull requests,
+and manual dispatch. Its single `Gate` job uses read-only repository permissions, pins
+its actions to commit SHAs, runs the Codex policy tests and the same offline
+`verify.sh`, and uploads the verification logs whether the run passes or fails. A manual
+run can select `macos-latest` or `macos-15`; the workflow uses `VERIFY_DEVICE=iPhone 16`
+for the latter's default Xcode 16.4 simulator set. CI does not configure API access or
+make live requests, publish releases, or replace the local verification contract.
 
 No `Stop` hook was added because complete Xcode verification is costly and explicitly
 invoked. Running it automatically at every turn boundary would add latency, can repeat
@@ -366,10 +378,6 @@ after feedback, and would still not replace the required Git handoff. Immediate 
 safety belongs in `PreToolUse`; immediate patch whitespace feedback belongs in
 `PostToolUse`; complete verification belongs in `$verify-project`.
 
-`verify.sh` can later become the basis of CI without creating a second verification
-contract. A future macOS runner would need the documented Xcode version, the iPhone Air
-simulator, an offline test environment, and enough time for the full suite. CI could run
-the same script, treat its exit status as the gate, and archive the printed log directory.
-That future work must still add runner provisioning and publication configuration
-explicitly; this repository currently contains neither, and the technical-debt status
-therefore has not changed.
+The workflow treats `verify.sh`'s exit status as the gate and archives the log directory
+printed by that script. It does not weaken the offline test environment or add runner
+provisioning or publication configuration beyond the workflow itself.

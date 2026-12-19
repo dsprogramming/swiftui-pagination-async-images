@@ -125,6 +125,17 @@ temporary local evidence and are not part of the repository.
 
 **Errors.** Typed throws wherever the error set is finite and known. `CancellationError` is never one of them ([02-API-Contract, section 8](02-API-Contract.md#8-apierror)).
 
+## Repository infrastructure decisions
+
+### CI simulator selection
+
+`VERIFY_DEVICE` can override the simulator name used by the focused policy test and full
+test run in `verify.sh`; when it is unset, the destination remains `iPhone Air`. The
+GitHub Actions workflow sets it to `iPhone 16` only when the manually selected runner is
+`macos-15`, whose default Xcode 16.4 image has no iPhone Air simulator. `macos-latest`
+continues to use iPhone Air. The canonical local commands in `AGENTS.md` keep iPhone Air,
+and the build destination remains generic.
+
 ---
 
 ## Step 0 — Project preparation
@@ -441,7 +452,7 @@ Debt that is not written down is debt that has been forgotten.
 | 3 | Memory-only image cache ([ADR-09](03-Architecture.md#adr-09--memory-only-image-cache-with-explicit-bounds)) | Nothing survives a cold launch; every relaunch re-downloads every avatar | Any real use on a metered connection | A disk layer behind the same `ImageMemoryCache` interface | open, explicitly out of scope for the current version |
 | 4 | Reference-counted cancellation discards near-complete downloads ([ADR-07](03-Architecture.md#adr-07--reference-counted-image-cancellation)) | Fast scrolling on a slow connection starts and abandons the same image repeatedly | Immediately, on a slow connection — this is a deliberate cost, not a latent one | Delete `entry.task.cancel()` in `release`; the rest of the design stays | accepted deliberately, for the exercise |
 | 5 | Trigger on the last row ([ADR-06](03-Architecture.md#adr-06--the-trigger-is-the-last-row)) | The list visibly stalls at the bottom on a slow connection | Immediately, again by choice | Raise the view model's `prefetchDistance` default; an injected non-zero distance has a trigger-window test | accepted deliberately, for the exercise |
-| 6 | No CI | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | A workflow running build + test on push | open, accepted repository-infrastructure debt |
+| 6 | CI was absent | Every Definition-of-Done check depends on someone remembering to run it | The first skipped local run | Added the offline GitHub Actions workflow, including the Codex policy tests, verification, runner choice, and uploaded logs | resolved by the CI workflow |
 | 7 | No SwiftLint | General style is not linted beyond the compiler and tests | The project adopts organization-wide style rules beyond its documented standards | Add the team's chosen formatter/linter configuration | open, accepted; project-specific banned constructs are now enforced by `RepositoryPolicyTests` |
 | 8 | One blank page in the launch-argument character service before Step 14 | The UI smoke test could prove only an offline launch, not pagination or accessible row content | Step 14 | Replaced it with a deterministic two-page fixture and assertions | resolved in Step 14 |
 | 9 | Views render `Character` directly instead of a dedicated view state | Display formatting can be duplicated across views and presentation logic can accumulate in the view layer | When multiple screens need the same display fields, or a screen needs non-trivial derived presentation state | Add presentation-specific view-state types that map `Character` into display-ready values at the presentation boundary | resolved in Step 16 |

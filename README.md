@@ -10,6 +10,7 @@
 ![Xcode](https://img.shields.io/badge/Xcode-26.5-147EFB)
 ![Codex CLI](https://img.shields.io/badge/Codex_CLI-0.147.0-412991)
 ![License](https://img.shields.io/badge/license-MIT-2EA44F)
+[![CI](https://github.com/dsprogramming/swiftui-pagination-async-images/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dsprogramming/swiftui-pagination-async-images/actions/workflows/ci.yml)
 
 **AI development infrastructure · deterministic testing · SwiftUI architecture**
 
@@ -58,6 +59,7 @@ workflows, and check its output with independent automated gates.
 | Project skills | [`.agents/skills/`](.agents/skills/) | Packages the one-step implementation workflow, change review, and full verification workflow |
 | Infrastructure checks | [`.codex/tests/`](.codex/tests/) | Exercises hook decisions, command rules, verification behavior, and skill structure |
 | Full verification | [`verify.sh`](.agents/skills/verify-project/scripts/verify.sh) | Runs policy checks, an offline-fixture gate, the canonical build and tests, and warning classification |
+| Continuous integration | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Runs the Codex policy tests and offline verification on pushes to `main`, pull requests, and manual dispatch |
 
 The project keeps user-specific configuration out of Git. It does not choose the
 developer's Codex model or profile, store credentials, or add repository MCP servers,
@@ -195,7 +197,7 @@ The app provides two paginated feeds as a practical setting for the engineering 
 ### Requirements
 
 - macOS with Xcode 26.5 or a compatible version that supports Swift 6 and the iOS 18 SDK;
-- an iPhone Air simulator for the repository's canonical test command;
+- an iPhone Air simulator for the repository's canonical test command (`VERIFY_DEVICE` overrides the simulator name; CI uses `iPhone 16` on `macos-15`);
 - Codex CLI 0.147.0 for the documented Codex workflows (other versions may behave differently);
 - no third-party package installation.
 
