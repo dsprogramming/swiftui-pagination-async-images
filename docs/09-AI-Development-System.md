@@ -26,6 +26,16 @@ after the checkout is trusted. Codex configuration and profile behavior are desc
 the official OpenAI documentation for
 [advanced configuration](https://developers.openai.com/codex/config-advanced).
 
+### Expected sandbox
+
+The repository expects the primary Codex session to use `sandbox_mode = "workspace-write"`
+with network access disabled. Those settings come from the developer's user-level
+configuration; the repository cannot set them. Because the checks are intentionally
+offline, an agent must stop and ask for a restart in the expected sandbox if its session
+has broader filesystem or network access. Read-only reviewer subagents remain within
+their narrower declared sandbox. The [data](../AGENTS.md#data) and
+[sandbox](../AGENTS.md#sandbox) rules are part of the shared agent contract.
+
 ## System overview
 
 | Layer | Repository location | Purpose |
@@ -37,6 +47,7 @@ the official OpenAI documentation for
 | Custom agents | `.codex/agents/` | defines three read-only specialist reviewers |
 | Project skills | `.agents/skills/` | packages repeatable implementation, review, and verification workflows |
 | Infrastructure tests | `.codex/tests/` | validates hooks, command rules, warning classification, and skill structure |
+| CI gate | `.github/workflows/ci.yml` | runs the Codex policy tests and offline verification on GitHub Actions |
 
 ## Repository instructions
 
@@ -203,6 +214,22 @@ profile. It is a workflow design, not a named Codex `--profile` configuration.
 
 ## Verification and security boundary
 
+### What works where
+
+Hooks and rules constrain only the agent runtime that loads them. Scripts and CI are the
+shared gates.
+
+| Mechanism | Claude Code | Codex | A person without an agent | CI |
+|---|---|---|---|---|
+| `permissions` and Claude Code hooks | not configured here | ❌ | ❌ | ❌ |
+| `.codex/rules` and Codex hooks | ❌ | ✅ | ❌ | ❌ |
+| Scripts (`verify.sh`) and CI | ✅ | ✅ | ✅ | ✅ |
+
+[CLAUDE.md](../CLAUDE.md) imports the shared instructions but adds no Claude Code hooks.
+The allow list is not an isolation boundary: an allowed `xcodebuild` can execute a build
+phase the agent could edit. The sandbox is the main isolation, with rules and approvals
+as further guardrails.
+
 Infrastructure tests cover hook input and output, destructive-command denials, command
 rules, warning classification, skill structure, and verification-script syntax. The
 complete project workflow is:
@@ -218,8 +245,10 @@ still required.
 
 ## Deliberate omissions
 
-The repository intentionally contains no MCP server, plugin, scheduled automation,
-GitHub Actions workflow, AI API integration, or `Stop` hook. The current system needs
-only local Git, Python, Xcode, Codex CLI, and checked-in project instructions. Adding an
-external integration would introduce permissions, credentials, publication surfaces, or
-maintenance responsibilities that the project does not currently require.
+The repository intentionally contains no MCP server, plugin, scheduled automation, AI API
+integration, or `Stop` hook. Its only GitHub-hosted automation is the CI workflow that
+runs the same offline verification. Local runs need only local Git, Python, Xcode,
+Codex CLI, and checked-in project instructions; CI uses those tools on GitHub's macOS
+runners. Other external integrations would introduce permissions, credentials,
+publication surfaces, or maintenance responsibilities that the project does not
+currently require.

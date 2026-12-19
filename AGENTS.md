@@ -11,6 +11,35 @@ This applies to documentation, code, code comments and docstrings, commit messag
 The skeleton was originally generated in Ukrainian; it has been translated.
 Nothing new is written in any other language. If non-English text is found anywhere in the repository, translating it is part of the current step, not a separate task.
 
+## Data
+
+Everything the agent reads goes to the model provider, so the data boundary is what the
+agent is allowed to read.
+
+- Forbidden: secrets, keys, tokens, personal data of citizens, production data,
+  database dumps, and logs with personal data.
+- Test data is synthetic and lives in the repository; no live API supplies test data.
+- A project with sensitive data uses only a plan or contract that does not store the
+  data and does not train on it, and records that decision in the project's maintained
+  decision record.
+- Secret-bearing paths (`.env`, `*.pem`, `*.key`, `*.p8`, `*.p12`, `~/.ssh`, `~/.aws`)
+  are outside the agent's input; do not open or display them. This checkout has no
+  separate deny layer for secret paths, so that instruction and human review are the
+  current boundary.
+- If you find a secret, stop and tell the user; treat the secret as compromised and
+  rotated.
+
+## Sandbox
+
+The expected Codex mode is `sandbox_mode = "workspace-write"` with network access
+disabled. The repository's checks are intentionally offline, and the repository cannot
+set a developer's sandbox policy itself.
+
+If the active session is not `workspace-write`, or has network access enabled, stop and
+ask the user to restart it in the expected sandbox; do not continue with wider
+permissions. Read-only reviewer subagents may continue in their narrower declared
+sandbox.
+
 ## Subagent policy
 
 Subagents may be used for independent read-heavy audits, exploration, testing analysis,
