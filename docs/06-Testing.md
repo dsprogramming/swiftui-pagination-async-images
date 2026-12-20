@@ -80,7 +80,7 @@ so constructing the app during any test cannot silently select the live services
 The reasons are ordinary and worth stating anyway: a test that needs the internet fails on a plane, fails when the API is down, and cannot exercise a single one of the interesting cases — a page that fails, a response that arrives after a refresh, a download cancelled mid-flight.
 The cases this project exists to test are precisely the ones the real network will not produce on demand.
 
-GitHub Actions runs the same offline policy tests and verification script on every push to `main` and every pull request, and on manual dispatch. It does not configure API access or make any live request. `macos-latest` uses the default `iPhone Air` simulator, while `macos-15` sets `VERIFY_DEVICE=iPhone 16` because the default Xcode 16.4 image on that runner has no iPhone Air simulator.
+GitHub Actions runs the offline policy tests and verification script on every push to `main` and every pull request, and on manual dispatch. The Codex-dependent `ProjectRuleTests` skip when the CLI is unavailable, because CI does not install an AI coding tool. GitHub Actions does not configure API access or make any live request. `macos-latest` uses the default `iPhone Air` simulator, while `macos-15` sets `VERIFY_DEVICE=iPhone 16` because the default Xcode 16.4 image on that runner has no iPhone Air simulator.
 
 Captured fixtures are the suite's points of contact with reality. They are checked in
 and updated deliberately; deliberately malformed and server-failure fixtures are small,

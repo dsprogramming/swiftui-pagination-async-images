@@ -136,6 +136,14 @@ GitHub Actions workflow sets it to `iPhone 16` only when the manually selected r
 continues to use iPhone Air. The canonical local commands in `AGENTS.md` keep iPhone Air,
 and the build destination remains generic.
 
+### CI does not install an AI tool
+
+The GitHub Actions workflow does not install Codex CLI or invoke a model-backed agent.
+The `ProjectRuleTests` that call the local `codex execpolicy` checker skip when the CLI
+is unavailable; the remaining policy, build, test, and warning checks still run. A
+developer's local `verify.sh` exercises those execpolicy tests wherever Codex CLI is
+installed.
+
 ---
 
 ## Step 0 — Project preparation

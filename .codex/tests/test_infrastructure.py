@@ -36,6 +36,9 @@ def load_warning_classifier():
 WARNING_CLASSIFIER = load_warning_classifier()
 
 
+# ProjectRuleTests invokes the real Codex CLI policy parser. Run it where the CLI is
+# installed; CI intentionally does not install an AI coding tool.
+@unittest.skipUnless(shutil.which("codex"), "Codex CLI is not installed")
 class ProjectRuleTests(unittest.TestCase):
     def execpolicy_decision(self, *command: str) -> str:
         codex = shutil.which("codex")

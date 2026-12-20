@@ -390,3 +390,8 @@ The workflow's actions are pinned to commit SHAs. Dependabot checks the
 `SECURITY.md` directs vulnerability reports through GitHub's private reporting flow.
 The pull request template records what an agent did, what a person verified, and the
 evidence for the change.
+
+The workflow deliberately does not install the Codex CLI. `ProjectRuleTests` invokes
+the real `codex execpolicy` checker, so that class skips itself when `codex` is not on
+`PATH`. The hook, skill, and warning-classification tests still run in CI. A developer's
+local `verify.sh` exercises the execpolicy tests wherever the Codex CLI is installed.
