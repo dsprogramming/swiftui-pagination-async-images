@@ -144,6 +144,14 @@ is unavailable; the remaining policy, build, test, and warning checks still run.
 developer's local `verify.sh` exercises those execpolicy tests wherever Codex CLI is
 installed.
 
+### Localization stays English-only
+
+The String Catalog keeps only `en`. A second language is not added now, because no
+audience for it exists yet and an unrequested translation would be untested copy to
+maintain in every later step. The catalog already holds every user-facing string, so
+adding `uk` or another language means filling the catalog, not changing code. The
+trigger and the payoff are tracked as row 15 of the technical debt registry.
+
 ---
 
 ## Step 0 — Project preparation
@@ -469,9 +477,11 @@ Debt that is not written down is debt that has been forgotten.
 | 12 | The remaining automated coverage for the Step 20–23 extension was deferred until Step 23 | Favorites behavior could regress without dedicated store, view-model, symbol, accessibility, navigation, and relaunch coverage | Before release, CI adoption, or the next change to favorites | Added the complete favorites table from `06-Testing.md` and required the canonical full suite | resolved in Step 23 |
 | 13 | No `main` branch ruleset | Direct pushes can bypass pull requests and the required `Gate` check; review and signed-commit requirements are not enforced | Before accepting outside contributions or relying on CI as a merge gate | Create an active `main` ruleset for the default branch with no bypass list; require pull requests with zero approvals, stale-approval dismissal, linear history, signed commits, and the up-to-date `Gate` check | deferred, open |
 | 14 | Commit and tag signing is not configured | Commit provenance cannot be cryptographically verified and the signed-commit rule cannot be enabled | Before enforcing signed commits, publishing signed tags, or presenting the repository as a regulated-project example | Configure SSH signing, add the public key as a GitHub Signing Key, sign the pending and future commits and tags, then require signatures in the `main` ruleset | deferred, open |
+| 15 | The String Catalog has only `en` | Users who need another language, such as Ukrainian, get English copy | The first audience or customer that needs a language other than English | Add the language to `Localizable.xcstrings`, translate every key, and extend the localization checks in `06-Testing.md` to it | deferred, open |
 
 New rows are added at the moment a simplification is accepted, not at the moment it starts hurting.
 Rows 13 and 14 record the GitHub governance and signing work deferred on 2026-12-20.
+Row 15 records the localization decision of 2026-12-20.
 
 ---
 

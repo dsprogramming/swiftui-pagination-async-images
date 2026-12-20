@@ -10,6 +10,33 @@ verification_log_directory="$(mktemp -d "${TMPDIR:-/tmp}/pagination-verification
 verification_device="${VERIFY_DEVICE:-iPhone Air}"
 overall_status=0
 
+# A runner image can hold several simulators with the same name on different iOS runtimes.
+# A name-only destination then makes xcodebuild warn that it picked the first match, and that
+# warning fails the strict warning gate below, so the device is resolved once to the UDID of
+# the simulator with that name on the newest available iOS runtime.
+verification_device_id="$(
+    xcrun simctl list devices available --json | /usr/bin/python3 -B -c '
+import json, sys
+name = sys.argv[1]
+devices = json.load(sys.stdin)["devices"]
+def version(runtime):
+    tail = runtime.rsplit("iOS-", 1)[-1]
+    return tuple(int(part) for part in tail.split("-") if part.isdigit())
+matches = [
+    (version(runtime), device["udid"])
+    for runtime, entries in devices.items() if "SimRuntime.iOS-" in runtime
+    for device in entries if device["name"] == name
+]
+print(max(matches)[1] if matches else "")
+' "$verification_device"
+)"
+if [[ -z "$verification_device_id" ]]; then
+    echo "No available iOS simulator is named \"$verification_device\"; set VERIFY_DEVICE to one that exists."
+    exit 1
+fi
+verification_destination="platform=iOS Simulator,id=$verification_device_id"
+echo "Verification simulator: $verification_device ($verification_device_id)"
+
 run_and_capture() {
     local label="$1"
     local log_name="$2"
@@ -47,7 +74,7 @@ run_and_capture \
     "Xcode repository-policy tests" \
     "04-xcode-policy-tests.log" \
     xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages \
-    -destination "platform=iOS Simulator,name=$verification_device" \
+    -destination "$verification_destination" \
     -only-testing:PaginationAndAsyncImagesTests/RepositoryPolicyTests test
 
 if [[ "$overall_status" -ne 0 ]]; then
@@ -68,7 +95,7 @@ run_and_capture \
     "Complete canonical unit and UI test suite" \
     "06-canonical-tests.log" \
     xcodebuild -project PaginationAndAsyncImages.xcodeproj -scheme PaginationAndAsyncImages \
-    -destination "platform=iOS Simulator,name=$verification_device" test
+    -destination "$verification_destination" test
 
 warning_candidates="$verification_log_directory/warning-candidates.log"
 accepted_warnings="$verification_log_directory/accepted-external-warnings.log"

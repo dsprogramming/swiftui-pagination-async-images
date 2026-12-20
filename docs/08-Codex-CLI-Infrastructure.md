@@ -300,6 +300,10 @@ Both simulator destinations use `iPhone Air` by default. Setting `VERIFY_DEVICE`
 only the simulator name, not the project, scheme, or action; the build remains generic.
 CI sets it to `iPhone 16` on the `macos-15` runner because that image's default Xcode
 16.4 toolchain has no iPhone Air simulator.
+The script resolves that name once to the UDID of the simulator on the newest available
+iOS runtime, because a runner image can hold several simulators with the same name and a
+name-only destination makes `xcodebuild` warn about the ambiguity, which the warning gate
+rejects.
 
 The classifier accepts only the three external diagnostics maintained in
 `03-Architecture.md`: App Intents metadata extraction skipped by the App Intents
