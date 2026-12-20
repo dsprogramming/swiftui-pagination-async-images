@@ -27,3 +27,7 @@ GoogleService-Info.plist
 
 # macOS
 .DS_Store
+
+# Python bytecode from verification scripts
+__pycache__/
+*.pyc
