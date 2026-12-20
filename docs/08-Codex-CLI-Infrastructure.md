@@ -304,6 +304,9 @@ The script resolves that name once to the UDID of the simulator on the newest av
 iOS runtime, because a runner image can hold several simulators with the same name and a
 name-only destination makes `xcodebuild` warn about the ambiguity, which the warning gate
 rejects.
+It also pins `arch` to the host architecture from `uname -m`, because Xcode offers every
+simulator twice on Apple silicon runners, as `arm64` and as `x86_64` under Rosetta, and
+the same UDID alone is still ambiguous.
 
 The classifier accepts only the three external diagnostics maintained in
 `03-Architecture.md`: App Intents metadata extraction skipped by the App Intents

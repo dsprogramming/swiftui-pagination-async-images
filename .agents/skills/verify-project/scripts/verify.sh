@@ -34,7 +34,7 @@ if [[ -z "$verification_device_id" ]]; then
     echo "No available iOS simulator is named \"$verification_device\"; set VERIFY_DEVICE to one that exists."
     exit 1
 fi
-verification_destination="platform=iOS Simulator,id=$verification_device_id"
+verification_destination="platform=iOS Simulator,id=$verification_device_id,arch=$(uname -m)"
 echo "Verification simulator: $verification_device ($verification_device_id)"
 
 run_and_capture() {
