@@ -17,6 +17,9 @@ The relevant repository surface is deliberately small:
 | `.codex/tests/` | executes hook, rule, warning-classifier, and skill-structure contracts |
 | `.agents/skills/` | contains the three repository workflows available to Codex |
 | `.github/workflows/ci.yml` | runs the Codex policy tests and offline verification on GitHub, with a manual macOS runner choice and uploaded logs |
+| `.github/dependabot.yml` | checks the pinned GitHub Actions weekly; the project has no external Swift packages |
+| `.github/pull_request_template.md` | asks every pull request for test evidence and an AI-assistance record |
+| `SECURITY.md` | directs vulnerability reports to GitHub's private reporting flow |
 
 Official behavior outside this repository is documented in the Codex
 [configuration](https://developers.openai.com/codex/config-advanced),
@@ -381,3 +384,9 @@ safety belongs in `PreToolUse`; immediate patch whitespace feedback belongs in
 The workflow treats `verify.sh`'s exit status as the gate and archives the log directory
 printed by that script. It does not weaken the offline test environment or add runner
 provisioning or publication configuration beyond the workflow itself.
+
+The workflow's actions are pinned to commit SHAs. Dependabot checks the
+`github-actions` ecosystem weekly; there are no Swift package dependencies to update.
+`SECURITY.md` directs vulnerability reports through GitHub's private reporting flow.
+The pull request template records what an agent did, what a person verified, and the
+evidence for the change.
