@@ -234,7 +234,7 @@ decoder.
 
 **Files:** `Characters/Service/CharacterService.swift`, `RemoteCharacterService.swift`.
 
-- [x] The one-method protocol, `Sendable`, preserving `CancellationError` alongside `APIError` ([ADR-16](03-Architecture.md#adr-16--character-service-preserves-cancellation)).
+- [x] The one-method protocol, `Sendable`, preserving `CancellationError` alongside `APIError` ([ADR-16](03-Architecture.md#adr-16--characterservice-preserves-cancellation)).
 - [x] `RemoteCharacterService` composing `APIClient` and the mapping from step 1.
 - [x] Register it on an ephemeral `URLSessionConfiguration`.
 - [x] Tests: the rest of [06-Testing, section 5](06-Testing.md#5-api-layer-test-cases).

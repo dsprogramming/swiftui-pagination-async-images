@@ -170,7 +170,7 @@ The recoverable failures are the finite `APIError` set, and the view model handl
 set exhaustively, with no `default` branch — so adding a case becomes a compile error at
 every site that must decide what to show. The method itself uses untyped `throws` because
 it must also preserve `CancellationError`; cancellation is control flow, not an API
-failure. This is recorded in [ADR-16](03-Architecture.md#adr-16--character-service-preserves-cancellation).
+failure. This is recorded in [ADR-16](03-Architecture.md#adr-16--characterservice-preserves-cancellation).
 
 ```swift
 protocol EpisodeService: Sendable {
